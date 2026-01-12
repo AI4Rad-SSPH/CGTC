@@ -10,7 +10,7 @@ __all__ = ["PointNet2Adapter", "PointTransformerAdapter", "build_backbone"]
 
 class PointNet2Adapter(nn.Module):
     """
-    适配器：把 TPAC 统一输入 (B,N,3)/(B,N,C0) 转成 PointNet2 的 (B,3,N)/(B,C0,N)
+    适配器：把CGTC统一输入 (B,N,3)/(B,N,C0) 转成 PointNet2 的 (B,3,N)/(B,C0,N)
     输出改为 dict: {"p","u","v","w"}，每个张量形状 (B,N)
     —— 仅做维度转置与通道拆分，不改变任何训练策略/结构。
     """
@@ -24,8 +24,8 @@ class PointNet2Adapter(nn.Module):
         feat0_bnc: Optional[torch.Tensor] = None,
     ) -> Dict[str, torch.Tensor]:
         """
-        xyz_bnc:   (B,N,3) —— TPAC 统一输入
-        feat0_bnc: (B,N,C0) —— 可选
+        xyz_bnc:   (B,N,3) 
+        feat0_bnc: (B,N,C0) 
         返回: dict{"p","u","v","w"}，每个 (B,N)
         """
         assert xyz_bnc.dim() == 3 and xyz_bnc.size(-1) == 3, \
@@ -66,7 +66,7 @@ class PointNet2Adapter(nn.Module):
 class PointTransformerAdapter(nn.Module):
     """
     PointTransformer 适配器：
-      - 输入仍然使用 TPAC 统一格式 (B,N,3)/(B,N,C0)
+      - 输入仍然使用CGTC统一格式 (B,N,3)/(B,N,C0)
       - PointTransformerRegressor 接口与 PointNet2Regressor 一致：
           输入 (B,3,N)/(B,C0,N)，输出 (B,4,N) 通道顺序 [p,u,v,w]
       - 只做维度转置与通道拆分，不改动训练逻辑。
@@ -76,7 +76,7 @@ class PointTransformerAdapter(nn.Module):
         if _PTReg is None:
             raise ImportError(
                 "PointTransformerRegressor is not available. "
-                "Please ensure `tpac_pointTransformer.py` is in "
+                "Please ensure `pointTransformer.py` is in "
                 "Rotate.models or models and defines PointTransformerRegressor."
             )
         self.net = _PTReg(**kwargs)
@@ -148,7 +148,7 @@ def build_backbone(cfg):
 
     # ---------------- PointNet++ SSG ----------------
     if backbone_name in ("pointnet2pp_ssg", "pn2", "pointnet2"):
-        # 与 tpac_pointnet2pp.get_model 的默认值保持一致
+        # 与 pointnet2pp.get_model 的默认值保持一致
         defaults = dict(
             out_channels=4,
             p_drop=0.3,

@@ -1,5 +1,5 @@
 train:
-  epochs: 250
+  epochs: 300
   lr: 1.0e-4
   weight_decay: 1.0e-4
   eta_min: 1.0e-5
@@ -82,14 +82,14 @@ teacher:
 
   max_ratio: 0.35
 
-  spatial:
-    use: true
-    max_deg: 6.0
-    weight: 0.05
-    max_ratio: 0.20
-    gamma: 0.75
-    cooling_window: 3
-    recover_step: 0.1
+  # spatial:
+  #   use: true
+  #   max_deg: 6.0
+  #   weight: 0.05
+  #   max_ratio: 0.20
+  #   gamma: 0.75
+  #   cooling_window: 3
+  #   recover_step: 0.1
 
 p_grad:
   release_epoch: 130
@@ -131,7 +131,7 @@ adapt:
   w_max: 2.0
 
 mo:
-  solver: "sum"        # "sum" / "pcgrad" / "cagrad"
+  solver: "sum"  
   cagrad_alpha: 0.5
   pcgrad_proj: "conflict"
   pcgrad_retain_low: true

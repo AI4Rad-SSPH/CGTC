@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
-tpac_pinn_adapter.py
-把 TPAC 的 (B,N,3) + {"p","u","v","w"} 适配为 SteadyIncompressiblePINN 的
+tpinn_adapter.py
+把 CGTC 的 (B,N,3) + {"p","u","v","w"} 适配为 SteadyIncompressiblePINN 的
 (B,3,N) + (B,4,N) 接口；返回值完全沿用原 PINN 的字典键。
 """
 from __future__ import annotations
@@ -9,12 +9,12 @@ from typing import Dict, Any, Optional
 
 import torch
 import torch.nn as nn
-from models.tpac_pinn import SteadyIncompressiblePINN
+from models.pinn import SteadyIncompressiblePINN
 
-__all__ = ["TPACPINNAdapter", "build_pinn"]
+__all__ = ["PINNAdapter", "build_pinn"]
 
 
-class TPACPINNAdapter(nn.Module):
+class PINNAdapter(nn.Module):
     """
     适配器：仅做维度转换与通道拼接；同时可选地托管 PINN 的 norm_mode/norm_cfg 与动态 λ。
 
@@ -63,10 +63,10 @@ class TPACPINNAdapter(nn.Module):
         """
         for k in ("p", "u", "v", "w"):
             assert k in preds, f"preds missing key: '{k}'"
-        p = TPACPINNAdapter._to_b1n(preds["p"]).contiguous()
-        u = TPACPINNAdapter._to_b1n(preds["u"]).contiguous()
-        v = TPACPINNAdapter._to_b1n(preds["v"]).contiguous()
-        w = TPACPINNAdapter._to_b1n(preds["w"]).contiguous()
+        p = PINNAdapter._to_b1n(preds["p"]).contiguous()
+        u = PINNAdapter._to_b1n(preds["u"]).contiguous()
+        v = PINNAdapter._to_b1n(preds["v"]).contiguous()
+        w = PINNAdapter._to_b1n(preds["w"]).contiguous()
         # (B,4,N), 保留梯度
         y = torch.cat([p, u, v, w], dim=1)
         return y
@@ -114,9 +114,9 @@ def build_pinn(cfg: Any,
                norm_cfg: Optional[Dict] = None,
                # 允许外部先给一个初始 λ，之后每个 epoch 用 update_lambdas 动态改
                lambda_cont_init: Optional[float] = None,
-               lambda_mom_init: Optional[float] = None) -> TPACPINNAdapter:
+               lambda_mom_init: Optional[float] = None) -> PINNAdapter:
     """
-    工厂：从 cfg 读取超参并实例化 TPACPINNAdapter（内含 SteadyIncompressiblePINN）。
+    工厂：从 cfg 读取超参并实例化 PINNAdapter（内含 SteadyIncompressiblePINN）。
 
     兼容字段名：
       cfg.pinn.k / k_neighbors
@@ -144,7 +144,7 @@ def build_pinn(cfg: Any,
     lambda_cont = 0.0 if lambda_cont_init is None else float(lambda_cont_init)
     lambda_mom  = float(lambda_mom_init) if (lambda_mom_init is not None) else float(lambda_mom)
 
-    adapter = TPACPINNAdapter(
+    adapter = PINNAdapter(
         k_neighbors=int(k_neighbors),
         m_samples=int(m_samples),
         lambda_cont=lambda_cont,
