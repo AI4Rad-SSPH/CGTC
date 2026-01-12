@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-tpinn_adapter.py
+pinn_adapter.py
 Adapt CGTC's (B,N,3) + {"p","u","v","w"} to SteadyIncompressiblePINN's
 (B,3,N) + (B,4,N) interface; the returned dict keys fully follow the original PINN.
 """
