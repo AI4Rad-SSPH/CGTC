@@ -15,10 +15,10 @@ def _pairwise_cdist(x, y):
 
 def _knn_indices(query_xyz, ref_xyz, k: int):
     """
-    基于欧氏距离的近邻索引：
-    - 下限 >= 6（稳住最小二乘）
-    - 上限严格 < N（避免把“自身”当邻居）
-    - N 很小时自动退化；N<=1 时返回占位索引
+    Euclidean-distance kNN indices:
+    - Lower bound >= 6 (stabilize least-squares)
+    - Upper bound strictly < N (avoid treating "self" as a neighbor)
+    - Automatically degrades when N is small; for N<=1 returns a placeholder index
     """
     with torch.no_grad():
         d = _pairwise_cdist(query_xyz, ref_xyz)  # (B,M,N)
@@ -59,10 +59,10 @@ def _least_squares_grad(
     query_xyz, ref_xyz, f, idx, ridge: float = 1e-6, ridge_retry: int = 3
 ):
     """
-    最小二乘估计 ∇f（batched），稳健流程：
-      1) Cholesky 解 (X^T X + λI) g = X^T y，λ 自适应放大（最多 ridge_retry 次）
-      2) 若仍失败，用 pinv 兜底
-    注：对 y（即 f）可传梯度。
+    Least-squares estimate of ∇f (batched), with a robust procedure:
+      1) Cholesky solve (X^T X + λI) g = X^T y, adaptively increasing λ (up to ridge_retry times)
+      2) If it still fails, fall back to pinv
+    Note: y (i.e., f) can carry gradients.
     """
     B, M, _ = query_xyz.shape
     device = query_xyz.device
@@ -71,24 +71,24 @@ def _least_squares_grad(
     nbr_xyz = _gather_neighbors(ref_xyz, idx)                       # (B,M,k,3)
     nbr_f   = _gather_neighbors(f.unsqueeze(-1), idx).squeeze(-1)   # (B,M,k)
 
-    # 中心化 + 极小扰动，避免精确共线
+    # Centering + tiny perturbation to avoid exact collinearity
     q  = query_xyz.unsqueeze(2)                                     # (B,M,1,3)
     dq = (nbr_xyz - q)                                              # (B,M,k,3)
     dq = dq + 1e-8 * torch.randn_like(dq)
 
-    # 用 ref 最近点值近似 f(q)
+    # Approximate f(q) using the nearest point in ref
     with torch.no_grad():
         d_all  = _pairwise_cdist(query_xyz, ref_xyz) + 1e-12        # (B,M,N)
         minidx = torch.argmin(d_all, dim=-1)                        # (B,M)
     f_q = f.gather(1, minidx)                                       # (B,M)
     df  = nbr_f - f_q.unsqueeze(-1)                                 # (B,M,k)
 
-    # 正规方程
+    # Normal equations
     XT  = dq.transpose(-1, -2)                                      # (B,M,3,k)
     XTX = XT @ dq                                                   # (B,M,3,3)
     XTy = XT @ df.unsqueeze(-1)                                     # (B,M,3,1)
 
-    # 自适应 ridge
+    # Adaptive ridge
     I = torch.eye(3, device=device, dtype=torch.float32).view(1, 1, 3, 3)
     base = (XTX.abs().mean(dim=(-1, -2), keepdim=True) + 1e-12)     # (B,M,1,1)
 
@@ -116,19 +116,19 @@ def _least_squares_grad(
 
 def _graph_laplacian(query_xyz, ref_xyz, f, idx, eps: float = 1e-8):
     """
-    稳健图拉普拉斯 Δf：
-      - 反距离平方权重
-      - 对每个点局部权重做 99% 分位截断，抑制极端近邻主导
+    Robust graph Laplacian Δf:
+      - Inverse-squared-distance weights
+      - Per-point local weights are clipped at the 99th percentile to suppress domination by extremely close neighbors
     """
     nbr_xyz = _gather_neighbors(ref_xyz, idx)                                # (B,M,k,3)
     d = torch.linalg.norm(nbr_xyz - query_xyz.unsqueeze(2), dim=-1)          # (B,M,k)
     w = 1.0 / (d * d + eps)                                                  # (B,M,k)
-    # 分位截断（沿 k 维）
+    # Quantile clipping (along k dimension)
     w = torch.minimum(w, torch.quantile(w.float(), 0.99, dim=-1, keepdim=True))
 
     f_nbr = _gather_neighbors(f.unsqueeze(-1), idx).squeeze(-1)              # (B,M,k)
 
-    # 用最近邻把中心值对齐（减少偏置）
+    # Align center value using nearest neighbor (reduce bias)
     d_all  = _pairwise_cdist(query_xyz, ref_xyz) + eps
     minidx = torch.argmin(d_all, dim=-1)                                     # (B,M)
     f_q = f.gather(1, minidx).unsqueeze(-1)                                   # (B,M,1)
@@ -149,11 +149,12 @@ def _distance_to_wall(xyz_bn3):
 
 def _make_pinn_weights(xyz_bn3, mode="uniform", sigma=0.08, alpha=None, eps=1e-8):
     """
-    仅作用于 PINN 残差的空间权重：
+    Spatial weights applied only to PINN residuals:
       uniform: 1
       wall   : 1 + exp(-d/sigma)
       mixed  : alpha * (1 + exp(-d/sigma)) + (1-alpha) * 1
-    输出两份：(B,1,N) for continuity, (B,1,N) for momentum（当前相同，可分开定制）
+    Returns two tensors: (B,1,N) for continuity and (B,1,N) for momentum
+    (currently the same, but can be customized separately).
     """
     d = _distance_to_wall(xyz_bn3)  # (B,1,N)
     if mode == "uniform":
@@ -167,7 +168,7 @@ def _make_pinn_weights(xyz_bn3, mode="uniform", sigma=0.08, alpha=None, eps=1e-8
         w = a * w_wall + (1.0 - a) * 1.0
     else:
         w = torch.ones_like(d)
-    # 归一化到均值=1
+    # Normalize to mean=1
     w = w / w.mean(dim=2, keepdim=True).clamp_min(eps)
     return w, w
 
@@ -178,14 +179,14 @@ class SteadyIncompressiblePINN(nn.Module):
         continuity:  div(u) = 0
         momentum:    (u · ∇)u + (1/ρ)∇p - νΔu = 0
 
-    新增：
+    Additions:
       - norm_mode: "none" | "denorm_physical" | "nondim"
-      - norm_cfg : dict，可包含：
-           x_min/x_max: [3], y_min/y_max: [4]     # 用于 min-max 反归一化
-           L_scale/U_scale/P_scale                # 直接给尺度（nondim 更方便）
-           rho/nu_eff                             # 物理常数（覆盖构造参数）
+      - norm_cfg : dict, may include:
+           x_min/x_max: [3], y_min/y_max: [4]     # for min-max de-normalization
+           L_scale/U_scale/P_scale                # direct scales (more convenient for nondim)
+           rho/nu_eff                             # physical constants (override constructor args)
       - lambda_mom_floor / vel_mag_weight / vel_grad_weight:
-            PINN 动量支路的最小权重，以及对速度幅值/梯度的直接惩罚项权重
+            minimum weight for the PINN momentum branch, and direct penalties on velocity magnitude/gradients
     """
     def __init__(self, k_neighbors=16, m_samples=4096,
                  lambda_cont=1.0, lambda_mom=0.0,
@@ -193,14 +194,14 @@ class SteadyIncompressiblePINN(nn.Module):
                  vel_magnitude_weight: Optional[float] = None,
                  vel_gradient_weight: Optional[float] = None,
                  rho=1.0, nu_eff=0.0,
-                 # 残差空间权重
+                 # Residual spatial weighting
                  residual_weight_mode: str = "uniform",   # 'uniform' | 'wall' | 'mixed'
                  residual_alpha: Optional[float] = None,  # for 'mixed'
                  residual_sigma: float = 0.08,
-                 # 数值稳健性
+                 # Numerical robustness
                  ridge_init: float = 1e-6,
                  ridge_retry: int = 3,
-                 # ===== 新增：尺度处理 =====
+                 # ===== Added: scale handling =====
                  norm_mode: str = "none",                 # 'none' | 'denorm_physical' | 'nondim'
                  norm_cfg: Optional[Dict] = None):
         super().__init__()
@@ -217,7 +218,7 @@ class SteadyIncompressiblePINN(nn.Module):
         self.vel_mag_weight = max(0.0, float(vel_magnitude_weight))
         self.vel_grad_weight = max(0.0, float(vel_gradient_weight))
 
-        # 默认常数（若 norm_mode 不改写，则用它们）
+        # Default constants (used if norm_mode does not override them)
         self.rho = float(rho)
         self.nu  = float(nu_eff)
 
@@ -228,15 +229,15 @@ class SteadyIncompressiblePINN(nn.Module):
         self.ridge_init  = float(ridge_init)
         self.ridge_retry = int(max(0, ridge_retry))
 
-        # 尺度与模式
+        # Scales and mode
         self.norm_mode = (norm_mode or "none").lower()
         self.norm_cfg  = norm_cfg or {}
 
-        # 把可能提供的常数覆盖掉
+        # Override constants if provided
         self.rho_phys = float(self.norm_cfg.get("rho", self.rho))
         self.nu_phys  = float(self.norm_cfg.get("nu_eff", self.nu))
 
-        # 缓存 min/max / 尺度
+        # Cache min/max and scales
         def _to_tensor(x):
             if x is None: return None
             t = torch.as_tensor(x, dtype=torch.float32)
@@ -251,7 +252,7 @@ class SteadyIncompressiblePINN(nn.Module):
         self.P_scale = self.norm_cfg.get("P_scale", None)
         self.P_ref   = self.norm_cfg.get("p_ref", None)
 
-    # ---------- 工具：解析尺度 ----------
+    # ---------- Utilities: resolve scales ----------
     def _resolve_scales(self, *,
                          B: int,
                          device: torch.device,
@@ -260,8 +261,8 @@ class SteadyIncompressiblePINN(nn.Module):
                          y_min: Optional[torch.Tensor] = None,
                          y_max: Optional[torch.Tensor] = None) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
         """
-        返回逐 batch 的 (L_scale, U_scale, P_scale)。优先使用逐样本统计，
-        其次使用构造时提供的全局尺度，最后退化为常数 1。
+        Return per-batch (L_scale, U_scale, P_scale). Priority:
+        1) per-sample stats, 2) global scales provided at construction, 3) fallback to constant 1.
         """
 
         def _fallback_tensor(val: Optional[float], default: float) -> torch.Tensor:
@@ -315,7 +316,7 @@ class SteadyIncompressiblePINN(nn.Module):
             return torch.full((B,), float(0.5 * (self.y_min[0] + self.y_max[0])), device=device, dtype=torch.float32)
         return torch.zeros(B, device=device, dtype=torch.float32)
 
-    # ---------- 反归一化 ----------
+    # ---------- de-normalization ----------
     def _expand_stat(self, value, fallback, batch: int, ch: int, device: torch.device):
         base = value if value is not None else fallback
         if base is None:
@@ -355,29 +356,29 @@ class SteadyIncompressiblePINN(nn.Module):
 
     def _denorm_minmax(self, X_b3n: torch.Tensor, Y_b4n: torch.Tensor, batch_stats=None):
         """
-        使用 min-max 对 (X,Y) 做反归一化到物理单位：
+        De-normalize (X,Y) to physical units using min-max:
           X_phys = x_min + X_norm * (x_max - x_min)
           Y_phys = y_min + Y_norm * (y_max - y_min)
-        期望 X 形状 (B,3,N), Y (B,4,N)
+        Expect X shape (B,3,N), Y (B,4,N)
         """
         B = X_b3n.shape[0]
         x_min, x_max, y_min, y_max = self._resolve_minmax(batch_stats, B, X_b3n.device, Y_b4n.device)
         if (x_min is None) or (x_max is None) or (y_min is None) or (y_max is None):
-            raise ValueError("[PINN] denorm_physical 需要提供逐样本或全局的 min/max。")
+            raise ValueError("[PINN] denorm_physical requires per-sample or global min/max.")
 
         try:
             x_min = x_min.view(B, 3, 1)
             x_max = x_max.view(B, 3, 1)
         except RuntimeError as err:
             raise RuntimeError(
-                f"[PINN] x_min/x_max 形状异常：x_min={tuple(x_min.shape)}, x_max={tuple(x_max.shape)}, batch={B}"
+                f"[PINN] x_min/x_max have invalid shapes: x_min={tuple(x_min.shape)}, x_max={tuple(x_max.shape)}, batch={B}"
             ) from err
         try:
             y_min = y_min.view(B, 4, 1)
             y_max = y_max.view(B, 4, 1)
         except RuntimeError as err:
             raise RuntimeError(
-                f"[PINN] y_min/y_max 形状异常：y_min={tuple(y_min.shape)}, y_max={tuple(y_max.shape)}, batch={B}"
+                f"[PINN] y_min/y_max have invalid shapes: y_min={tuple(y_min.shape)}, y_max={tuple(y_max.shape)}, batch={B}"
             ) from err
 
         x_rng = (x_max - x_min).clamp_min(1e-12)
@@ -393,20 +394,20 @@ class SteadyIncompressiblePINN(nn.Module):
     # ---------- forward ----------
     def forward(self, xyz, y_pred, batch_stats=None) -> Dict[str, torch.Tensor]:
         """
-        xyz:    (B,3,N)  —— 传入的是“归一化”坐标
-        y_pred: (B,4,N)  —— 传入的是“归一化/网络输出尺度”的 [p,u,v,w]
+        xyz:    (B,3,N)  — input "normalized" coordinates
+        y_pred: (B,4,N)  — input "normalized/network-output scale" [p,u,v,w]
 
-        根据 norm_mode 选择：
-          - none:            沿用原实现
-          - denorm_physical: 反归一化到物理单位，用 rho_phys/nu_phys 计算残差
-          - nondim:          直接在归一化变量上算，但常数改 rho*=1, nu*=nu/(U*L)
+        Select behavior by norm_mode:
+          - none:            keep original behavior
+          - denorm_physical: de-normalize to physical units and compute residuals with rho_phys/nu_phys
+          - nondim:          compute in normalized variables, but use constants rho*=1, nu*=nu/(U*L)
         """
         device = xyz.device
         dtype  = xyz.dtype
         B, _, N = xyz.shape
         assert y_pred.shape[:2] == (B, 4), "y_pred must be (B,4,N) with [p,u,v,w]"
 
-        # 关闭时直接返回 0
+        # If disabled, directly return zeros
         lambda_mom_eff = max(self.lambda_mom, self.lambda_mom_floor)
         mom_branch_active = (lambda_mom_eff > 0.0) or (self.vel_mag_weight > 0.0) or (self.vel_grad_weight > 0.0)
 
@@ -418,17 +419,17 @@ class SteadyIncompressiblePINN(nn.Module):
                 "mom_mag_mean": z, "mom_grad_mean": z
             }
 
-        # === 1) 准备权重坐标（固定使用归一化坐标估墙距） ===
+        # === 1) Prepare coordinates for weighting (always use normalized coords for wall distance) ===
         xyz_for_weight = xyz.transpose(1, 2).contiguous()  # (B,N,3)
 
-        # === 2) 准备用于 KNN/梯度/拉普拉斯 的坐标 & y（可能做尺度变换）===
+        # === 2) Prepare coords & y for KNN/grad/Laplacian (may apply scaling transform) ===
         mode = self.norm_mode
         if mode == "denorm_physical":
-            # 物理坐标/物理变量 -> 转换到无量纲尺度计算残差
+            # Physical coords/variables -> convert to non-dimensional scale to compute residuals
             X_phys, Y_phys, stats_used = self._denorm_minmax(xyz, y_pred, batch_stats=batch_stats)
             x_min_t, x_max_t, y_min_t, y_max_t = stats_used
 
-            xyz_bn3 = xyz.transpose(1, 2).contiguous()               # (B,N,3) —— 原始归一化坐标
+            xyz_bn3 = xyz.transpose(1, 2).contiguous()               # (B,N,3) — original normalized coords
 
             L_scale, U_scale, P_scale = self._resolve_scales(
                 B=B, device=device, x_min=x_min_t, x_max=x_max_t, y_min=y_min_t, y_max=y_max_t
@@ -449,7 +450,7 @@ class SteadyIncompressiblePINN(nn.Module):
             nu_base = torch.full((B,), float(self.nu_phys), device=device, dtype=dtype)
             nu_use  = nu_base / (U_scale * L_scale).clamp_min(1e-6)
         elif mode == "nondim":
-            # 无量纲：直接在归一化变量上计算，常数转换为 ρ*=1, ν*=ν/(U*L)
+            # Non-dimensional: compute directly on normalized variables, constants become rho*=1, nu*=nu/(U*L)
             xyz_bn3 = xyz.transpose(1, 2).contiguous()               # (B,N,3)
 
             L_scale, U_scale, P_scale = self._resolve_scales(B=B, device=device)
@@ -466,7 +467,7 @@ class SteadyIncompressiblePINN(nn.Module):
             nu_base = torch.full((B,), float(self.nu_phys), device=device, dtype=dtype)
             nu_use  = nu_base / (U_scale * L_scale).clamp_min(1e-6)
         else:
-            # none：保持原实现（即在“网络输出尺度”上算）
+            # none: keep original implementation (compute on "network output scale")
             xyz_bn3 = xyz.transpose(1, 2).contiguous()               # (B,N,3)
             p = y_pred[:, 0, :]; u = y_pred[:, 1, :]; v = y_pred[:, 2, :]; w = y_pred[:, 3, :]
             rho_use = torch.full((B,), float(self.rho), device=device, dtype=dtype)
@@ -474,7 +475,7 @@ class SteadyIncompressiblePINN(nn.Module):
 
         U = torch.stack([u, v, w], dim=-1)                           # (B,N,3)
 
-        # PINN 残差空间权重（基于归一化坐标）
+        # PINN residual spatial weights (based on normalized coordinates)
         w_cont_full, w_mom_full = _make_pinn_weights(
             xyz_for_weight, mode=self.res_mode, sigma=self.res_sigma, alpha=self.res_alpha
         )  # (B,1,N), (B,1,N)
@@ -512,11 +513,11 @@ class SteadyIncompressiblePINN(nn.Module):
             div = gu[..., 0] + gv[..., 1] + gw[..., 2]          # (1,m)
             wc  = w_cont_full[b:b+1, :, I].squeeze(1)           # (1,m)->(m)
 
-            # raw（未裁剪、未加权）
+            # raw (no clipping, no weighting)
             div2_raw = (div * div).float()                      # (1,m)
-            cont_raw_mean = div2_raw.mean()                     # 标量
+            cont_raw_mean = div2_raw.mean()                     # scalar
 
-            # 裁剪 + 加权（稳健）
+            # clip + weight (robust)
             q99  = torch.quantile(div2_raw, 0.99, dim=-1, keepdim=True)  # (1,1)
             div2_clip = torch.minimum(div2_raw, q99)
             loss_cont = (div2_clip * wc.float()).mean()
@@ -526,7 +527,7 @@ class SteadyIncompressiblePINN(nn.Module):
             cont_losses.append(loss_cont.to(dtype))
             cont_raw_list.append(cont_raw_mean.to(dtype))
 
-            # ---------- momentum（可选） ----------
+            # ---------- momentum (optional) ----------
             if mom_branch_active:
                 gradU = torch.stack([gu, gv, gw], dim=2).squeeze(0)  # (m,3,3)
                 U_q   = U[b, I, :].unsqueeze(1)                       # (m,1,3)
@@ -597,7 +598,7 @@ class SteadyIncompressiblePINN(nn.Module):
         mom_mag_raw = torch.stack(mom_mag_raw_list).mean() if mom_mag_raw_list else torch.zeros((), device=device, dtype=dtype)
         mom_grad_raw = torch.stack(mom_grad_raw_list).mean() if mom_grad_raw_list else torch.zeros((), device=device, dtype=dtype)
 
-        # 汇总
+        # Aggregate
         loss_cont = torch.stack(cont_losses).mean() if cont_losses else torch.zeros((), device=device, dtype=dtype)
         loss_mom  = torch.stack(mom_losses ).mean() if mom_losses  else torch.zeros((), device=device, dtype=dtype)
 
@@ -616,11 +617,11 @@ class SteadyIncompressiblePINN(nn.Module):
             loss_pinn = torch.zeros((), device=device, dtype=dtype)
 
         return {
-            "loss_pinn": loss_pinn,       # 训练用：连续性 + 动量残差 + 幅值/梯度正则
-            "loss_cont": loss_cont,       # 评估用：裁剪+加权（未乘 λ）
-            "loss_mom" : loss_mom,        # 评估用：加权（未乘 λ）
-            "cont_raw_mean": cont_raw,    # 原始 E[div^2]（未裁剪、未加权、未乘 λ）
-            "mom_raw_mean" : mom_raw,     # 原始 ‖mom_res‖²（未加权、未乘 λ）
+            "loss_pinn": loss_pinn,       # Used for training: continuity + momentum residual + magnitude/gradient regularizers
+            "loss_cont": loss_cont,       # For evaluation: clipped+weighted (not multiplied by λ)
+            "loss_mom" : loss_mom,        # For evaluation: weighted (not multiplied by λ)
+            "cont_raw_mean": cont_raw,    # Raw E[div^2] (no clipping, no weighting, no λ)
+            "mom_raw_mean" : mom_raw,     # Raw ||mom_res||^2 (no weighting, no λ)
             "mom_mag_mean": mom_mag_raw.detach() if mom_branch_active else torch.zeros((), device=device, dtype=dtype),
             "mom_grad_mean": mom_grad_raw.detach() if mom_branch_active else torch.zeros((), device=device, dtype=dtype),
         }

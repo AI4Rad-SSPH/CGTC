@@ -13,11 +13,11 @@ from training.losses import compute_weighted_losses, make_point_weights
 @torch.no_grad()
 def _forward_to_b4n_maybe_adapter(model, x_b3n: torch.Tensor) -> torch.Tensor:
     """
-    统一前向到 (B,4,N)。兼容：
-      - 经典骨干:  (B,3,N) -> (B,4,N)
-      - TPAC 适配器: (B,N,3) -> dict -> (B,4,N)
+    Unify forward to (B,4,N). Compatible with:
+      - Classic backbone:  (B,3,N) -> (B,4,N)
+      - CGTC adapter: (B,N,3) -> dict -> (B,4,N)
     """
-    # 尝试 TPAC 适配器路径
+    # Try CGTC adapter path
     try:
         out = model(x_b3n.transpose(1,2).contiguous())  # (B,N,3)
         if isinstance(out, dict) and all(k in out for k in ("p","u","v","w")):
@@ -28,7 +28,7 @@ def _forward_to_b4n_maybe_adapter(model, x_b3n: torch.Tensor) -> torch.Tensor:
             return torch.cat([p,u,v,w], dim=1).contiguous()
     except Exception:
         pass
-    # 回退到经典路径
+    # Fallback to classic path
     out = model(x_b3n)
     assert out.dim()==3 and out.size(1)==4, "model must output (B,4,N) with [p,u,v,w]"
     return out
@@ -38,7 +38,7 @@ def _supervised_eval_epoch(model, dl, device: str, focus_mode: str="uniform",
                            channel_weights=(1,1,1,1), alpha: float|None=None, wall_sigma: float=0.08
                            ) -> Tuple[float, float]:
     """
-    与 Trainer.evaluate 中监督部分对齐：输出 (mse_avg, mae_avg)
+    Align with the supervised part in Trainer.evaluate: returns (mse_avg, mae_avg)
     """
     model.eval()
     mse_sum = mae_sum = 0.0
@@ -59,28 +59,28 @@ def run_posthoc(
     dl,
     weight_path: Path,
     device: str = "cuda",
-    # ---- 监督评估参数（与训练保持一致的可选项）----
+    # ---- Supervised eval args (optional; keep consistent with training) ----
     focus_mode: str = "uniform",
     channel_weights = (1,1,1,1),
     alpha: float | None = None,
     wall_sigma: float = 0.08,
-    # ---- 物理评估参数 ----
-    dataset_for_phys: Any | None = None,     # 若提供，将调用 compute_physics_on_dataset
+    # ---- Physics eval args ----
+    dataset_for_phys: Any | None = None,     # If provided, will call compute_physics_on_dataset
     phys_max_items: int = 6,
     phys_m_samples: int = 4096,
     phys_k_neighbors: int = 16,
     rho: float = 1.0,
     nu_eff: float = 0.0,
-    # ---- 输出路径（可选）----
+    # ---- Output paths (optional) ----
     out_dir: Optional[Path] = None,
 ) -> Dict[str, Any]:
     """
-    加载权重 -> 对 dl 做监督评估(可选) -> 对 dataset 做物理评估(可选)
-    返回一个结果字典，并在 out_dir 下落地：
-      - train_val_metrics_posthoc.csv（仅包含汇总一行）
-      - physics_stats.csv / div_hist.png / mom_hist.png（若传入 dataset_for_phys）
+    Load weights -> supervised eval on dl (optional) -> physics eval on dataset (optional)
+    Returns a result dict, and writes the following under out_dir:
+      - train_val_metrics_posthoc.csv (a single summary row)
+      - physics_stats.csv / div_hist.png / mom_hist.png (if dataset_for_phys is provided)
     """
-    # 1) 加载与设备
+    # 1) Load weights and move to device
     sd = torch.load(weight_path, map_location="cpu")
     if isinstance(sd, dict) and "state_dict" in sd:
         sd = sd["state_dict"]
@@ -88,11 +88,11 @@ def run_posthoc(
     model.to(device).eval()
     print(f"[POSTHOC] Loaded weights: {weight_path}")
 
-    # 输出目录
+    # Output directory
     if out_dir is not None:
         out_dir.mkdir(parents=True, exist_ok=True)
 
-    # 2) 监督评估（若传入 dl）
+    # 2) Supervised evaluation (if dl is provided)
     sup_mse = sup_mae = None
     if dl is not None:
         sup_mse, sup_mae = _supervised_eval_epoch(
@@ -101,7 +101,7 @@ def run_posthoc(
         )
         print(f"[POSTHOC] Supervised Eval -> MSE: {sup_mse:.6f} | MAE: {sup_mae:.6f}")
 
-    # 3) 物理评估（若提供 dataset_for_phys）
+    # 3) Physics evaluation (if dataset_for_phys is provided)
     phys_overall = None; phys_df = None
     div_png = mom_png = phys_csv = None
     if dataset_for_phys is not None:
@@ -116,7 +116,7 @@ def run_posthoc(
             save_hist_png_div=div_png, save_hist_png_mom=mom_png, save_csv=phys_csv
         )
 
-    # 4) 汇总与保存总览 CSV（可选）
+    # 4) Summarize and optionally save overview CSV
     summary = {
         "weight": str(weight_path),
         "supervised_mse": None if sup_mse is None else float(sup_mse),

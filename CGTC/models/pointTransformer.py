@@ -1,22 +1,22 @@
-# PointTransformer with dual-head [p] & [u,v,w] (+ 可选动态图卷积细化)
+# PointTransformer (+ optional dynamic graph convolution refinement)
 
 import torch
 import torch.nn as nn
 
-# ----------------- public factory (保持兼容) -----------------
+# ----------------- public factory (keep backward compatibility) -----------------
 def get_model(**kwargs):
     """
-    兼容调用方式：model = pointtransformer.get_model()
+    Compatible usage: model = pointtransformer.get_model()
 
-    关键超参：
-      - dim:       主特征维度（默认 128）
-      - depth:     PointTransformer 层数（默认 4）
-      - k_neighbors: 每层局部注意力的 kNN K（默认 16）
-      - use_graph_refine: 是否启用 EdgeConv 图细化（默认 True）
+    Key hyperparameters:
+      - dim:       main feature dimension (default 128)
+      - depth:     number of PointTransformer layers (default 4)
+      - k_neighbors: kNN K for local attention in each layer (default 16)
+      - use_graph_refine: enable EdgeConv graph refinement (default True)
       - refine_k / refine_layers / refine_hidden / refine_residual:
-          同 PointNet2Regressor 中 GraphRefiner 的超参
+          same as GraphRefiner hyperparams in PointNet2Regressor
 
-    其余参数见 PointTransformerRegressor 注释。
+    Other arguments are documented in PointTransformerRegressor.
     """
     defaults = dict(
         out_channels=4,
@@ -28,7 +28,7 @@ def get_model(**kwargs):
         in_ch0=0,
         p_head_ch=(128, 64),
         uvw_head_ch=(128, 64),
-        # 图细化模块（可选，接口与 PointNet2Regressor 保持一致）
+        # graph refinement module (optional, keep interface consistent with PointNet2Regressor)
         use_graph_refine=True,
         refine_k=16,
         refine_layers=2,
@@ -50,9 +50,9 @@ def gn(ch, groups=32):
 
 def knn_idx_full(feat, k: int):
     """
-    基于特征空间 L2 距离构建 kNN 索引。
+    Build kNN indices based on L2 distance in feature space.
     feat: (B,C,N)  -> return indices (B,N,k)
-    这里可以传坐标 (B,3,N)，也可以传高维特征。
+    You can pass coordinates (B,3,N) or high-dimensional features.
     """
     B, C, N = feat.shape
     k = min(k, N)
@@ -157,11 +157,11 @@ class GraphRefiner(nn.Module):
 # ----------------- PointTransformer Block -----------------
 class PointTransformerLayer(nn.Module):
     """
-    一个局部 PointTransformer 层：
-      - 基于 xyz 的 kNN 建图
-      - 使用相对坐标 positional encoding
-      - 邻域注意力聚合
-      - 残差 + GN + ReLU
+    A local PointTransformer layer:
+      - build kNN graph based on xyz
+      - use relative-coordinate positional encoding
+      - neighborhood attention aggregation
+      - residual + GN + ReLU
     """
     def __init__(self, dim, k=16, groups_gn=32):
         super().__init__()
@@ -237,15 +237,15 @@ class PointTransformerLayer(nn.Module):
 # ----------------- PointTransformer Regressor -----------------
 class PointTransformerRegressor(nn.Module):
     """
-    输入:
-      - xyz_bcn: (B,3,N) 归一化坐标
-      - feat0:   (B,C0,N) 额外点特征（可选, 默认 None）
+    Inputs:
+      - xyz_bcn: (B,3,N) normalized coordinates
+      - feat0:   (B,C0,N) extra point features (optional, default None)
 
-    输出:
-      - (B,4,N) 逐点回归（通道顺序: [p,u,v,w]）
+    Output:
+      - (B,4,N) per-point regression (channel order: [p,u,v,w])
 
-    结构:
-      [Conv1d 输入投影] -> [L 层 PointTransformerLayer] -> [GraphRefiner*] -> Dual Head
+    Architecture:
+      [Conv1d input projection] -> [L PointTransformerLayer blocks] -> [GraphRefiner*] -> Dual Head
     """
     def __init__(
         self,
@@ -266,11 +266,11 @@ class PointTransformerRegressor(nn.Module):
         refine_residual=True,
     ):
         super().__init__()
-        assert out_channels == 4, "该实现固定输出 4 通道 [p,u,v,w]"
+        assert out_channels == 4, "This implementation fixes the output to 4 channels [p,u,v,w]"
         self.dim = dim
         self.k_neighbors = int(k_neighbors)
 
-        # 输入映射: [xyz(3) + feat0(in_ch0)] -> dim
+        # input mapping: [xyz(3) + feat0(in_ch0)] -> dim
         in_total = 3 + int(in_ch0)
         self.in_proj = nn.Sequential(
             nn.Conv1d(in_total, dim, 1),
@@ -278,7 +278,7 @@ class PointTransformerRegressor(nn.Module):
             nn.ReLU(inplace=True),
         )
 
-        # PointTransformer 主干
+        # PointTransformer backbone
         blocks = []
         for _ in range(depth):
             blocks.append(
@@ -286,7 +286,7 @@ class PointTransformerRegressor(nn.Module):
             )
         self.blocks = nn.ModuleList(blocks)
 
-        # Graph refine (可选，接口保持与 PointNet2Regressor 一致)
+        # Graph refine (optional, keep interface consistent with PointNet2Regressor)
         self.use_graph_refine = use_graph_refine
         if use_graph_refine:
             self.refiner = GraphRefiner(
@@ -314,7 +314,7 @@ class PointTransformerRegressor(nn.Module):
             nn.Conv1d(uh2, 3, 1),
         )
 
-        # 更稳定的起点
+        # a more stable starting point
         nn.init.zeros_(self.p_head[-1].weight)
         nn.init.zeros_(self.p_head[-1].bias)
         nn.init.zeros_(self.uvw_head[-1].weight)
@@ -323,7 +323,7 @@ class PointTransformerRegressor(nn.Module):
     def forward(self, xyz_bcn, feat0=None):
         """
         xyz_bcn: (B,3,N)
-        feat0:   (B,C0,N) 或 None
+        feat0:   (B,C0,N) or None
         """
         assert xyz_bcn.dim() == 3 and xyz_bcn.size(1) == 3, \
             f"xyz_bcn must be (B,3,N), got {tuple(xyz_bcn.shape)}"
@@ -336,18 +336,18 @@ class PointTransformerRegressor(nn.Module):
         else:
             x = xyz_bcn
 
-        # 输入映射
+        # input projection
         x = self.in_proj(x)  # (B,dim,N)
 
-        # PointTransformer 层堆叠
+        # stack PointTransformer layers
         for blk in self.blocks:
             x = blk(xyz_bcn, x)  # (B,dim,N)
 
-        # 可选图细化
+        # optional graph refinement
         if self.use_graph_refine:
             x = self.refiner(x)  # (B,dim,N)
 
-        # Dual-head 回归
+        # Dual-head regression
         p = self.p_head(x)      # (B,1,N)
         uvw = self.uvw_head(x)  # (B,3,N)
         out = torch.cat([p, uvw], dim=1)  # (B,4,N)

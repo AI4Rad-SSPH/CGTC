@@ -46,7 +46,7 @@ try:
     from CGTC.eval.metrics import compute_region_metrics
 except Exception:
     try:  
-        from CGTC.models.tpac_pinn import SteadyIncompressiblePINN
+        from CGTC.models.pinn import SteadyIncompressiblePINN
         from CGTC.training.losses import (
             make_scaler,
             make_point_weights,

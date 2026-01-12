@@ -3,7 +3,7 @@
 python CGTC/train.py \
   --cfg CGTC/configs/default.yaml \
   --root /path/to/project \
-  --case C1 \
+  --case ICA_ste \
   --tag demo \
   --device cuda:0 \
   --pts 4096 \
@@ -34,16 +34,16 @@ from data.dataset import pointdata, norm_data, build_out_csv_from_dir
 DEFAULT_CFG_PATH = Path(__file__).resolve().parent / "configs" / "default.yaml"
 
 
-# ----------------- 配置读取与规范化 -----------------
+# ----------------- config loading and normalization -----------------
 def dict2ns(d):
-    """递归 dict -> SimpleNamespace；保持非 dict 类型原样。"""
+    """Recursively convert dict -> SimpleNamespace; keep non-dict types unchanged."""
     if isinstance(d, dict):
         return NS(**{k: dict2ns(v) for k, v in d.items()})
     return d
 
 
 def ns2dict(ns):
-    """递归 SimpleNamespace -> dict；其余类型原样返回。"""
+    """Recursively convert SimpleNamespace -> dict; return other types unchanged."""
     if isinstance(ns, NS):
         return {k: ns2dict(getattr(ns, k)) for k in vars(ns)}
     return ns
@@ -52,7 +52,7 @@ def ns2dict(ns):
 def load_cfg(yaml_path: str) -> Any:
     with open(yaml_path, "r") as f:
         cfg = dict2ns(yaml.safe_load(f))
-    # 规范化：确保 models.backbone.args 为 dict，避免 build_backbone 中 dict() 报错
+    # Normalize: ensure models.backbone.args is a dict to avoid dict() errors in build_backbone
     if hasattr(cfg, "models") and hasattr(cfg.models, "backbone"):
         if hasattr(cfg.models.backbone, "args"):
             args_obj = cfg.models.backbone.args
@@ -61,12 +61,12 @@ def load_cfg(yaml_path: str) -> Any:
     return cfg
 
 
-# ----------------- 路径组织 -----------------
+# ----------------- path organization -----------------
 def make_paths(root: Path, case: str, tag: str) -> NS:
     tmp_root = root / "results" / "temp_results" / case / tag
     data_root = root / "data" / "dataset" / case
     paths = NS(
-        # 数据
+        # data
         train_txt=data_root / "train",
         val_txt=data_root / "test",
         train_tmp=tmp_root / "dataset_temp_results" / "train",
@@ -75,7 +75,7 @@ def make_paths(root: Path, case: str, tag: str) -> NS:
         val_csv=tmp_root / "dataset_temp_results" / "test" / "out_test.csv",
         train_pkl=tmp_root / "dataset_temp_results" / "train" / "data.pkl",
         val_pkl=tmp_root / "dataset_temp_results" / "test" / "test_data.pkl",
-        # 输出
+        # outputs
         save_dir=tmp_root / "weight",
         weight_dir=tmp_root / "weight",
         final_reco=tmp_root / "weight" / "final_reco.pth",
@@ -83,13 +83,13 @@ def make_paths(root: Path, case: str, tag: str) -> NS:
         curve_dir=tmp_root / "curves",
         curve_png=tmp_root / "curves" / "loss_curve.png",
     )
-    # 创建基础目录
+    # Create base directories
     for d in [paths.train_tmp, paths.val_tmp, paths.save_dir, paths.curve_dir]:
         ensure_dir(d)
     return paths
 
 
-# ----------------- 数据准备 -----------------
+# ----------------- data preparation -----------------
 def ensure_info(txt_dir: Path, pkl_path: Path):
     if not pkl_path.exists():
         min_val, max_val, num_data, num_points = norm_data(str(txt_dir))
@@ -116,11 +116,11 @@ def build_datasets(
     # data.pkl
     ensure_info(paths.train_txt, paths.train_pkl)
     ensure_info(paths.val_txt, paths.val_pkl)
-    # 载入 info
+    # load info
     train_info = pickle.load(open(paths.train_pkl, "rb"))
     val_info = pickle.load(open(paths.val_pkl, "rb"))
 
-    # 数据集
+    # datasets
     ds_train = pointdata(
         str(paths.train_txt),
         str(paths.train_csv),
@@ -138,7 +138,7 @@ def build_datasets(
     return ds_train, ds_val, train_info, val_info
 
 
-# ----------------- 随机种子 -----------------
+# ----------------- random seed -----------------
 def set_seed(seed: int = 2025):
     random.seed(seed)
     np.random.seed(seed)
@@ -158,40 +158,40 @@ def _make_worker_init_fn(base_seed: int):
     return _worker_init
 
 
-# ----------------- 主流程 -----------------
+# ----------------- main pipeline -----------------
 def main():
     import argparse
 
     ap = argparse.ArgumentParser()
     ap.add_argument("--cfg", type=str, default=str(DEFAULT_CFG_PATH),
-                    help="YAML 配置文件路径")
+                    help="Path to the YAML config file")
     ap.add_argument("--root", type=str, required=True,
-                    help="项目根目录（包含 data/ 和 results/）")
-    ap.add_argument("--case", type=str, required=True, help="例如 C1")
-    ap.add_argument("--tag", type=str, required=True, help="例如 tpac_test")
-    # 覆盖项
-    ap.add_argument("--device", type=str, default=None, help="例如 cuda:0")
-    ap.add_argument("--pts", type=int, default=None, help="每样本点数（覆盖 YAML）")
+                    help="Project root directory (contains data/ and results/)")
+    ap.add_argument("--case", type=str, required=True, help="e.g., C1")
+    ap.add_argument("--tag", type=str, required=True, help="e.g., cgtc_test")
+    # overrides
+    ap.add_argument("--device", type=str, default=None, help="e.g., cuda:0")
+    ap.add_argument("--pts", type=int, default=None, help="Points per sample (override YAML)")
     ap.add_argument("--batch", type=int, default=2, help="batch size")
     ap.add_argument("--workers", type=int, default=4, help="DataLoader workers")
-    ap.add_argument("--seed", type=int, default=2025, help="随机种子")
+    ap.add_argument("--seed", type=int, default=2025, help="random seed")
 
-    # ========= 多目标梯度 solver（PCGrad / CAGrad）相关 =========
+    # ========= multi-objective gradient solver (PCGrad / CAGrad) related =========
     ap.add_argument(
         "--mo_solver",
         type=str,
         default=None,
         choices=["sum", "pcgrad", "cagrad"],
-        help="multi-objective gradient solver（默认 sum=普通加权）",
+        help="multi-objective gradient solver (default sum = plain weighted sum)",
     )
     ap.add_argument(
         "--cagrad_alpha",
         type=float,
         default=None,
-        help="CAGrad 中 mean grad 与 min-norm grad 的插值系数 (0~1，默认 0.5)",
+        help="Interpolation factor between mean grad and min-norm grad in CAGrad (0~1, default 0.5)",
     )
 
-    # 鲁棒 / OOD 扰动控制
+    # Robust / OOD perturbation controls
     ap.add_argument("--subsample_ratio", type=float, default=None)
     ap.add_argument("--coord_noise_sigma", type=float, default=None)
     ap.add_argument("--field_noise_sigma", type=float, default=None)
@@ -199,18 +199,18 @@ def main():
     ap.add_argument("--occlusion_min", type=float, default=None)
     ap.add_argument("--occlusion_max", type=float, default=None)
     ap.add_argument("--scale_factor", type=float, default=None)
-    ap.add_argument("--ood_rotation", action="store_true", help="对训练数据启用分布外旋转")
+    ap.add_argument("--ood_rotation", action="store_true", help="Enable out-of-distribution rotation for training data")
     ap.add_argument("--ood_rot_deg", type=float, default=None)
-    # 验证/测试独立控制
+    # Separate control for validation/test
     ap.add_argument(
         "--apply_to_val",
         action="store_true",
-        help="将训练扰动同样应用于验证集",
+        help="Apply the training perturbations to the validation set as well",
     )
     ap.add_argument(
         "--apply_to_test",
         action="store_true",
-        help="将训练扰动同样应用于测试集",
+        help="Apply the training perturbations to the test set as well",
     )
     ap.add_argument("--val_subsample_ratio", type=float, default=None)
     ap.add_argument("--val_coord_noise_sigma", type=float, default=None)
@@ -219,7 +219,7 @@ def main():
     ap.add_argument("--val_occlusion_min", type=float, default=None)
     ap.add_argument("--val_occlusion_max", type=float, default=None)
     ap.add_argument("--val_scale_factor", type=float, default=None)
-    ap.add_argument("--val_ood_rotation", action="store_true", help="验证集 OOD 旋转")
+    ap.add_argument("--val_ood_rotation", action="store_true", help="Validation-set OOD rotation")
     ap.add_argument("--val_ood_rot_deg", type=float, default=None)
     ap.add_argument("--test_subsample_ratio", type=float, default=None)
     ap.add_argument("--test_coord_noise_sigma", type=float, default=None)
@@ -228,39 +228,39 @@ def main():
     ap.add_argument("--test_occlusion_min", type=float, default=None)
     ap.add_argument("--test_occlusion_max", type=float, default=None)
     ap.add_argument("--test_scale_factor", type=float, default=None)
-    ap.add_argument("--test_ood_rotation", action="store_true", help="测试集 OOD 旋转")
+    ap.add_argument("--test_ood_rotation", action="store_true", help="Test-set OOD rotation")
     ap.add_argument("--test_ood_rot_deg", type=float, default=None)
     args = ap.parse_args()
 
-    # 读取配置
+    # load config
     cfg = load_cfg(args.cfg)
 
-    # 覆盖 device/pts
+    # override device/pts
     if args.device is not None:
         cfg.train.device = args.device
     if args.pts is not None:
-        # 若 cfg 未定义 data_points，这里仅用于 main 内部传参
+        # If cfg does not define data_points, this is only used for passing args within main
         cfg.data_points = int(args.pts)
 
-    # ========= 多目标梯度 solver 配置写入 cfg.mo =========
+    # ========= write multi-objective gradient solver config into cfg.mo =========
     if not hasattr(cfg, "mo"):
         cfg.mo = NS()
 
-    # solver 类型：sum / pcgrad / cagrad
+    # solver type: sum / pcgrad / cagrad
     if args.mo_solver is not None:
         cfg.mo.solver = args.mo_solver
     else:
         if not hasattr(cfg.mo, "solver"):
             cfg.mo.solver = "sum"
 
-    # CAGrad 的 alpha（0~1，越大越“避冲突”）
+    # CAGrad alpha (0~1; larger => more "conflict-avoiding")
     if args.cagrad_alpha is not None:
         cfg.mo.cagrad_alpha = float(args.cagrad_alpha)
     else:
         if not hasattr(cfg.mo, "cagrad_alpha"):
             cfg.mo.cagrad_alpha = 0.5
 
-    # 鲁棒/扰动参数解析
+    # Robust/perturbation parameter parsing
     robust_cfg = {}
     if hasattr(cfg, "robust"):
         robust_cfg = ns2dict(cfg.robust)
@@ -282,7 +282,7 @@ def main():
         target: dict = {}
         if inherit:
             target.update(inherit)
-        # 叠加默认配置
+        # merge default config
         for key in perturb_keys:
             if prefix == "":
                 base_val = robust_cfg.get(key) if isinstance(robust_cfg, dict) else None
@@ -298,7 +298,7 @@ def main():
                 target[key] = cli_val
             elif key not in target and base_val is not None:
                 target[key] = base_val
-        # 旋转
+        # rotation
         if prefix == "":
             rot_enabled = bool(base_rotation.get("enabled", False))
             if getattr(args, "ood_rotation"):
@@ -339,20 +339,20 @@ def main():
     if not apply_to_test and not test_override_present:
         test_perturb = {}
 
-    # 定位与准备
+    # locate and prepare
     ROOT = Path(args.root)
     paths = make_paths(ROOT, args.case, args.tag)
 
-    # 随机种子
+    # random seed
     set_seed(args.seed)
 
-    # DataLoader 选项
+    # DataLoader options
     PTS = int(args.pts if args.pts is not None else 16384)
     BATCH_SIZE = int(args.batch)
     NUM_WORKERS = int(args.workers)
     pin = (str(cfg.train.device).startswith("cuda") and torch.cuda.is_available())
 
-    # 数据集
+    # datasets
     ds_train, ds_val, train_info, val_info = build_datasets(
         paths,
         PTS,
@@ -371,7 +371,7 @@ def main():
     dl_train = DataLoader(ds_train, batch_size=BATCH_SIZE, shuffle=True, **loader_kwargs)
     dl_val = DataLoader(ds_val, batch_size=BATCH_SIZE, shuffle=False, **loader_kwargs)
 
-    # 构建骨干 & teacher（注意把 args 保持为 dict）
+    # Build backbone & teacher (keep args as dict)
     robust_meta = {
         "train": train_perturb,
         "val": val_perturb,
@@ -385,7 +385,7 @@ def main():
     mcfg = NS()
     mcfg.models = cfg.models
     if hasattr(mcfg.models.backbone, "args") and isinstance(mcfg.models.backbone.args, NS):
-        # 双保险：若 load_cfg 未把 args 还原为 dict，这里再转一遍
+        # double safety: if load_cfg didn't restore args to dict, convert again here
         def _ns2dict(ns):
             return {
                 k: _ns2dict(getattr(ns, k)) if isinstance(getattr(ns, k), NS) else getattr(ns, k)
@@ -431,7 +431,7 @@ def main():
     trainer = Trainer(model, teacher, cfg, pinn_norm_cfg=pinn_norm_cfg, robust_meta=robust_meta)
     hist = trainer.run(dl_train, dl_val, paths, cfg)
 
-    # 训练曲线
+    # training curves
     plot_training_curves(
         hist,
         paths.curve_dir,
@@ -441,7 +441,7 @@ def main():
         div_target=cfg.pinn.div_target,
     )
 
-    print("\n[OK] 训练完成：")
+    print("\n[OK] Training finished:")
     print(f"  - metrics CSV : {paths.csv_path}")
     print(f"  - curves PNG  : {paths.curve_png}")
     print(f"  - weights dir : {paths.save_dir}")
@@ -449,6 +449,6 @@ def main():
 
 
 if __name__ == "__main__":
-    # 确保包根在 PYTHONPATH 中（便于绝对导入）
+    # Ensure the package root is in PYTHONPATH (for absolute imports)
     os.environ.setdefault("PYTHONPATH", str(Path(__file__).resolve().parent))
     main()

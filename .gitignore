@@ -25,3 +25,4 @@ CGTC/configs/default_new.yaml
 CGTC/configs/default_old.yaml
 scripts/
 CGTC/__pycache__/
+CGTC/models/__pycache__/

@@ -1,16 +1,16 @@
-# PointNet++ (+ 可选动态图卷积细化) with dual-head [p] & [u,v,w]
+# PointNet++ (+ optional dynamic graph convolution refinement) 
 import torch
 import torch.nn as nn
 
-# ----------------- public factory (保持兼容) -----------------
+# ----------------- public factory (keep backward compatibility) -----------------
 def get_model(**kwargs):
     """
-    兼容旧调用方式：model = pointnet2pp_ssg.get_model()
-    关键开关：
-      - use_graph_refine: 是否启用动态图卷积细化（默认 True）
-      - refine_k:         EdgeConv 的 kNN K（默认 16）
-      - refine_layers:    EdgeConv 层数（默认 2）
-    其余参数见 PointNet2Regressor 注释。
+    Backward-compatible legacy usage: model = pointnet2pp_ssg.get_model()
+    Key switches:
+      - use_graph_refine: enable dynamic graph convolution refinement (default True)
+      - refine_k:         kNN K for EdgeConv (default 16)
+      - refine_layers:    number of EdgeConv layers (default 2)
+    Other arguments are documented in PointNet2Regressor.
     """
     defaults = dict(
         out_channels=4,
@@ -20,11 +20,11 @@ def get_model(**kwargs):
         c1=128, c2=256, c3=512,
         groups_gn=32,
         use_pe=False,
-        use_msg=False,
+        use_msg=False,   
         in_ch0=0,
         p_head_ch=(128, 64),
         uvw_head_ch=(128, 64),
-        # === 新增的图细化超参 ===
+        # === newly added graph-refinement hyperparams ===
         use_graph_refine=True,
         refine_k=16,
         refine_layers=2,
@@ -91,8 +91,8 @@ class FourierPE(nn.Module):
 class PointNetSetAbstraction(nn.Module):
     def __init__(self, npoint, k, in_ch, out_ch, groups_gn=32, use_pe=False, msg_branch_ratio=0.5):
         """
-        npoint: 采样点数
-        k:      若传入 int => 单尺度；若传入 list/tuple => 多尺度分支
+        npoint: number of sampled points
+        k:      if int => single-scale; if list/tuple => multi-scale branches
         """
         super().__init__()
         self.npoint = int(npoint)
@@ -105,7 +105,7 @@ class PointNetSetAbstraction(nn.Module):
             self.k_list = list(k)
             assert len(self.k_list) > 0 and all(kk > 0 for kk in self.k_list)
 
-        # 为多分支分配通道
+        # allocate channels for multi-branch
         if len(self.k_list) == 1:
             branch_out = [out_ch]
         else:
@@ -277,13 +277,13 @@ class GraphRefiner(nn.Module):
 # ----------------- PointNet++ Model (+GraphRefiner) -----------------
 class PointNet2Regressor(nn.Module):
     """
-    输入:
-      - xyz_bcn: (B,3,N) 归一化坐标
-      - feat0:   (B,C0,N) 额外点特征（可选, 默认 None）
-    输出:
-      - (B,4,N) 逐点回归（通道顺序: [p,u,v,w]）
+    Inputs:
+      - xyz_bcn: (B,3,N) normalized coordinates
+      - feat0:   (B,C0,N) extra point features (optional, default None)
+    Output:
+      - (B,4,N) per-point regression (channel order: [p,u,v,w])
 
-    结构:
+    Architecture:
       SA1 -> SA2 -> SA3 -> FP3 -> FP2 -> FP1(xyz skip) -> [GraphRefiner*] -> Dual Head
     """
     def __init__(
@@ -307,11 +307,11 @@ class PointNet2Regressor(nn.Module):
         refine_residual=True,
     ):
         super().__init__()
-        assert out_channels == 4, "该实现固定输出 4 通道 [p,u,v,w]"
+        assert out_channels == 4, "This implementation fixes the output to 4 channels [p,u,v,w]"
 
-        # ---------- 统一的 k 选择规则 ----------
-        # use_msg=True  : 允许多尺度；若传入 int，则包成 (k,) 作为单分支 MSG
-        # use_msg=False : 强制单尺度；若传入 list/tuple，则取 max(k) 作为代表
+        # ---------- unified k selection rule ----------
+        # use_msg=True  : allow multi-scale; if k is int, wrap as (k,) for single-branch MSG
+        # use_msg=False : enforce single-scale; if k is list/tuple, use max(k) as a representative
         def _resolve_k(k, use_msg_flag):
             if use_msg_flag:
                 return k if isinstance(k, (list, tuple)) else (k,)
@@ -332,7 +332,7 @@ class PointNet2Regressor(nn.Module):
         self.fp2 = FeaturePropagation(in_ch=c2 + c1, out_ch=c1, groups_gn=groups_gn)
         self.fp1 = FeaturePropagation(in_ch=c1 + 3,  out_ch=128, groups_gn=groups_gn)  # concat xyz
 
-        # Graph refine (可选)
+        # Graph refine (optional)
         self.use_graph_refine = use_graph_refine
         if use_graph_refine:
             self.refiner = GraphRefiner(in_ch=128, hidden=refine_hidden,
@@ -354,7 +354,7 @@ class PointNet2Regressor(nn.Module):
             nn.Conv1d(uh1, uh2, 1), gn(uh2, groups_gn), nn.ReLU(inplace=True),
             nn.Conv1d(uh2, 3, 1)
         )
-        # 更稳定的起点
+        # a more stable starting point
         nn.init.zeros_(self.p_head[-1].weight);   nn.init.zeros_(self.p_head[-1].bias)
         nn.init.zeros_(self.uvw_head[-1].weight); nn.init.zeros_(self.uvw_head[-1].bias)
 

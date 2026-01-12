@@ -2,14 +2,14 @@
 """
 CGTC/eval/eval_physics.py
 
-- 支持两类模型前向：
-  1) 经典模型:  forward((B,3,N)) -> (B,4,N)  (通道顺序 [p,u,v,w])
-  2) TPAC 适配器: forward((B,N,3)) -> dict{"p","u","v","w"} 各 (B,N)
+- Supports two types of model forward:
+  1) Classic model:  forward((B,3,N)) -> (B,4,N)  (channel order [p,u,v,w])
+  2) CGTC adapter: forward((B,N,3)) -> dict{"p","u","v","w"} each (B,N)
 
-- 评估内容：
-  * 随机采样 M 点的预测/真值散度
-  * 预测流场的动量残差 r = ρ (u·∇)u + ∇p - ρν ∇²u
-  * 统计与直方图（可选保存）
+- Evaluation contents:
+  * Divergence of prediction/ground-truth at randomly sampled M points
+  * Momentum residual of the predicted flow field: r = ρ (u·∇)u + ∇p - ρν ∇²u
+  * Statistics and histograms (optionally saved)
 """
 from __future__ import annotations
 import argparse
@@ -58,10 +58,10 @@ def _ns_to_dict(ns_obj):
         return {k: _ns_to_dict(getattr(ns_obj, k)) for k in vars(ns_obj)}
     return ns_obj
 
-# ================== 前向适配（自动适配 TPAC/backbone 与老模型） ==================
+# ================== Forward adapter (auto-adapt CGTC/backbone and legacy models) ==================
 @torch.no_grad()
 def _stack_dict_to_b4n(preds: dict) -> torch.Tensor:
-    # 输入: {"p","u","v","w"} 各 (B,N)
+    # Input: {"p","u","v","w"} each (B,N)
     p = preds["p"].unsqueeze(1)  # (B,1,N)
     u = preds["u"].unsqueeze(1)
     v = preds["v"].unsqueeze(1)
@@ -71,9 +71,9 @@ def _stack_dict_to_b4n(preds: dict) -> torch.Tensor:
 @torch.no_grad()
 def _forward_to_b4n(model, X_b3n: torch.Tensor) -> torch.Tensor:
     """
-    统一把模型输出转为 (B,4,N) with [p,u,v,w]
-    - 若模型接受 (B,3,N) -> (B,4,N)，直接返回
-    - 若是 TPAC 适配器，接受 (B,N,3) -> dict，做拼接
+    Unify model output to (B,4,N) with [p,u,v,w]
+    - If the model takes (B,3,N) -> (B,4,N), return directly
+    - If it's a CGTC adapter, takes (B,N,3) -> dict, then concatenate
     """
     try:
         X_bnc = X_b3n.transpose(1, 2).contiguous()  # (B,N,3)
@@ -87,7 +87,7 @@ def _forward_to_b4n(model, X_b3n: torch.Tensor) -> torch.Tensor:
     assert out.dim() == 3 and out.size(1) == 4, "model must output (B,4,N) with [p,u,v,w]"
     return out
 
-# ================== 基础工具（kNN + 局部最小二乘，一阶导） ==================
+# ================== Basic utilities (kNN + local least squares, first-order derivatives) ==================
 @torch.no_grad()
 def _pairwise_cdist(x, y):
     # x: (B,M,3), y: (B,N,3) -> (B,M,N)
@@ -96,7 +96,7 @@ def _pairwise_cdist(x, y):
 @torch.no_grad()
 def _knn_indices(query_xyz, ref_xyz, k: int):
     """
-    更稳健的 kNN：下限>=6；上限严格<N（避开自身）。
+    More robust kNN: lower bound >= 6; upper bound strictly < N (avoid self).
     """
     d = _pairwise_cdist(query_xyz, ref_xyz)  # (B,M,N)
     N = int(ref_xyz.shape[1])
@@ -135,13 +135,13 @@ def _least_squares_grad(
     query_xyz, ref_xyz, f, idx, ridge: float = 1e-6, ridge_retry: int = 3
 ):
     """
-    稳健的一阶 MLS 梯度估计：
-      - 解 (X^T X + λI) g = X^T (f_nbr - f_q)
-      - cholesky_ex 失败则增大 λ 重试；最后 pinv 兜底
-      - f_q 用“k 内最近邻”近似，避免再做全 N 的 cdist 与自邻居 0 距离
-    输入:
+    Robust first-order MLS gradient estimation:
+      - Solve (X^T X + λI) g = X^T (f_nbr - f_q)
+      - If cholesky_ex fails, increase λ and retry; finally fallback to pinv
+      - Approximate f_q using the nearest neighbor within k, avoiding full N cdist and self-neighbor zero distance
+    Inputs:
       query_xyz: (B,M,3) ; ref_xyz: (B,N,3) ; f: (B,N) ; idx: (B,M,k)
-    输出:
+    Outputs:
       grad: (B,M,3), f_q: (B,M)
     """
     device = query_xyz.device
@@ -153,7 +153,7 @@ def _least_squares_grad(
     q  = query_xyz.unsqueeze(2)                                    # (B,M,1,3)
     dq = (nbr_xyz - q)                                             # (B,M,k,3)
 
-    # “k 内最近邻”近似 f(q)
+    # Approximate f(q) using the nearest neighbor within k
     d_loc = torch.linalg.norm(dq, dim=-1)                          # (B,M,k)
     min_k = torch.argmin(d_loc, dim=-1)                            # (B,M)
     B, M, K = d_loc.shape
@@ -190,7 +190,7 @@ def _least_squares_grad(
 
     return g.to(dtype), f_q.to(dtype)
 
-# ================== 散度估计 ==================
+# ================== Divergence estimation ==================
 @torch.no_grad()
 def estimate_divergence_for_sample(
     xyz_np: np.ndarray,
@@ -220,7 +220,7 @@ def estimate_divergence_for_sample(
     div = gu[...,0] + gv[...,1] + gw[...,2]
     return div.squeeze(0)  # (M,)
 
-# ================== 图拉普拉斯（用于粘性项） ==================
+# ================== Graph Laplacian (for viscosity term) ==================
 @torch.no_grad()
 def _graph_laplacian_scalar_at_queries(
     query_xyz: torch.Tensor, ref_xyz: torch.Tensor, f: torch.Tensor,
@@ -249,7 +249,7 @@ def _graph_laplacian_vector_at_queries(query_xyz, ref_xyz, U, idx_knn):
     Lw = _graph_laplacian_scalar_at_queries(query_xyz, ref_xyz, U[...,2], idx_knn)
     return torch.stack([Lu, Lv, Lw], dim=-1)  # (B,M,3)
 
-# ================== 单样本：评估 div 与 动量残差 ==================
+# ================== Single sample: evaluate div and momentum residual ==================
 @torch.no_grad()
 def eval_physics_one(
     model: nn.Module,
@@ -278,7 +278,7 @@ def eval_physics_one(
     xyz_phys = xyz_norm * x_rng[:, None] + x_min[:, None]
     label_phys = label_norm * y_rng[:, None] + y_min[:, None]
 
-    # forward pass using normalised coordinates, then反归一化输出
+    # forward pass using normalised coordinates, then denormalize outputs
     X_b3n = torch.from_numpy(xyz_norm).unsqueeze(0).to(device, dtype=torch.float32)
     pred_norm = _forward_to_b4n(model, X_b3n).detach().cpu().numpy()[0]
     pred_phys = pred_norm * y_rng[:, None] + y_min[:, None]
@@ -331,7 +331,7 @@ def eval_physics_one(
         "mom_res_norm": mom_norm,
     }
 
-# ================== 统计与可视化 ==================
+# ================== Statistics and visualization ==================
 def _stats(arr: np.ndarray) -> dict:
     arr = arr.astype(np.float64)
     return {
@@ -358,7 +358,7 @@ def compute_physics_on_dataset(
     save_csv: Optional[Path] = None
 ) -> Tuple[Dict[str, float], "pd.DataFrame"]:
     """
-    返回 overall(dict) 与 per-sample DataFrame
+    Return overall(dict) and per-sample DataFrame
     """
     model.eval()
     import numpy as _np
@@ -644,7 +644,7 @@ def _save_histograms(out_dir: Path, tag: str, div_pred: np.ndarray, div_true: np
 
 
 def build_argparser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="Evaluate TPAC physics metrics")
+    parser = argparse.ArgumentParser(description="Evaluate CGTC physics metrics")
     parser.add_argument("--cfg", type=Path, default=Path("configs/default.yaml"))
     parser.add_argument("--root", type=Path, required=True)
     parser.add_argument("--case", type=str, required=True)

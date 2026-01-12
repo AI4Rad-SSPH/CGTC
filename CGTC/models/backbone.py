@@ -10,9 +10,9 @@ __all__ = ["PointNet2Adapter", "PointTransformerAdapter", "build_backbone"]
 
 class PointNet2Adapter(nn.Module):
     """
-    适配器：把CGTC统一输入 (B,N,3)/(B,N,C0) 转成 PointNet2 的 (B,3,N)/(B,C0,N)
-    输出改为 dict: {"p","u","v","w"}，每个张量形状 (B,N)
-    —— 仅做维度转置与通道拆分，不改变任何训练策略/结构。
+    Adapter: convert CGTC unified input (B,N,3)/(B,N,C0) to PointNet2 format (B,3,N)/(B,C0,N).
+    Output is changed to dict: {"p","u","v","w"}, each tensor has shape (B,N).
+    — Only performs dimension transpose and channel split; does not change any training strategy/architecture.
     """
     def __init__(self, **kwargs):
         super().__init__()
@@ -24,14 +24,14 @@ class PointNet2Adapter(nn.Module):
         feat0_bnc: Optional[torch.Tensor] = None,
     ) -> Dict[str, torch.Tensor]:
         """
-        xyz_bnc:   (B,N,3) 
-        feat0_bnc: (B,N,C0) 
-        返回: dict{"p","u","v","w"}，每个 (B,N)
+        xyz_bnc:   (B,N,3)
+        feat0_bnc: (B,N,C0)
+        Returns: dict{"p","u","v","w"}, each (B,N)
         """
         assert xyz_bnc.dim() == 3 and xyz_bnc.size(-1) == 3, \
             f"xyz must be (B,N,3), got {tuple(xyz_bnc.shape)}"
 
-        # 转成模型输入格式 (B,3,N) / (B,C0,N)
+        # Convert to model input format (B,3,N) / (B,C0,N)
         xyz_bcn = xyz_bnc.transpose(1, 2).contiguous()
         feat0 = None
         if feat0_bnc is not None:
@@ -45,7 +45,7 @@ class PointNet2Adapter(nn.Module):
             )
             feat0 = feat0_bnc.transpose(1, 2).contiguous()
 
-        # 模型输出: (B,4,N)，通道顺序 [p,u,v,w]
+        # Model output: (B,4,N), channel order [p,u,v,w]
         out_b4n = self.net(xyz_bcn, feat0)  # (B,4,N)
         assert out_b4n.dim() == 3 and out_b4n.size(1) == 4, \
             f"backbone must output (B,4,N), got {tuple(out_b4n.shape)}"
@@ -65,11 +65,11 @@ class PointNet2Adapter(nn.Module):
 
 class PointTransformerAdapter(nn.Module):
     """
-    PointTransformer 适配器：
-      - 输入仍然使用CGTC统一格式 (B,N,3)/(B,N,C0)
-      - PointTransformerRegressor 接口与 PointNet2Regressor 一致：
-          输入 (B,3,N)/(B,C0,N)，输出 (B,4,N) 通道顺序 [p,u,v,w]
-      - 只做维度转置与通道拆分，不改动训练逻辑。
+    PointTransformer adapter:
+      - Input still uses CGTC unified format (B,N,3)/(B,N,C0)
+      - PointTransformerRegressor interface is consistent with PointNet2Regressor:
+          input (B,3,N)/(B,C0,N), output (B,4,N) with channel order [p,u,v,w]
+      - Only performs dimension transpose and channel split; does not modify training logic.
     """
     def __init__(self, **kwargs):
         super().__init__()
@@ -88,13 +88,13 @@ class PointTransformerAdapter(nn.Module):
     ) -> Dict[str, torch.Tensor]:
         """
         xyz_bnc:   (B,N,3)
-        feat0_bnc: (B,N,C0) —— 可选
-        返回: dict{"p","u","v","w"}，每个 (B,N)
+        feat0_bnc: (B,N,C0) — optional
+        Returns: dict{"p","u","v","w"}, each (B,N)
         """
         assert xyz_bnc.dim() == 3 and xyz_bnc.size(-1) == 3, \
             f"xyz must be (B,N,3), got {tuple(xyz_bnc.shape)}"
 
-        # 转成 PointTransformer 接口格式 (B,3,N)/(B,C0,N)
+        # Convert to PointTransformer interface format (B,3,N)/(B,C0,N)
         xyz_bcn = xyz_bnc.transpose(1, 2).contiguous()
         feat0 = None
         if feat0_bnc is not None:
@@ -108,7 +108,7 @@ class PointTransformerAdapter(nn.Module):
             )
             feat0 = feat0_bnc.transpose(1, 2).contiguous()
 
-        out_b4n = self.net(xyz_bcn, feat0)  # 期望 (B,4,N)
+        out_b4n = self.net(xyz_bcn, feat0)  # expected (B,4,N)
         assert out_b4n.dim() == 3 and out_b4n.size(1) == 4, \
             f"backbone must output (B,4,N), got {tuple(out_b4n.shape)}"
 
@@ -127,13 +127,13 @@ class PointTransformerAdapter(nn.Module):
 
 def build_backbone(cfg):
     """
-    统一工厂。配置里写:
+    Unified factory. In config:
       models.backbone.name: pointnet2pp_ssg / pointtransformer
-      models.backbone.args: {... 原始超参 ...}
+      models.backbone.args: {... original hyperparameters ...}
 
-    返回：
-      - PointNet2Adapter 或 PointTransformerAdapter
-      - 接口统一为：
+    Returns:
+      - PointNet2Adapter or PointTransformerAdapter
+      - Unified interface:
           forward(xyz_bnc, feat0_bnc=None) -> dict{"p","u","v","w"}
     """
     name = getattr(getattr(cfg, "models", None), "backbone", None)
@@ -148,7 +148,7 @@ def build_backbone(cfg):
 
     # ---------------- PointNet++ SSG ----------------
     if backbone_name in ("pointnet2pp_ssg", "pn2", "pointnet2"):
-        # 与 pointnet2pp.get_model 的默认值保持一致
+        # Keep consistent with the defaults in pointnet2pp.get_model
         defaults = dict(
             out_channels=4,
             p_drop=0.3,
@@ -178,7 +178,7 @@ def build_backbone(cfg):
 
     # ---------------- PointTransformer ----------------
     if backbone_name in ("pointtransformer", "point_transformer", "pt", "pt_reg"):
-        # 与刚刚实现的 PointTransformerRegressor 构造函数保持一致
+        # Keep consistent with the constructor of PointTransformerRegressor implemented above
         defaults = dict(
             out_channels=4,
             p_drop=0.3,
