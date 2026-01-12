@@ -24,4 +24,4 @@ CGTC/configs/core_pcgrad_test.yaml
 CGTC/configs/default_new.yaml
 CGTC/configs/default_old.yaml
 scripts/
-__pycache__/
+CGTC/__pycache__/
