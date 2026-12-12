@@ -84,11 +84,11 @@ The paper’s qualitative figure comes from the original five-seed protocol, whi
 </details>
 
 <details>
-<summary><b>Training diagnostics and intervention rates · original repository figure</b></summary>
+<summary><b>Gradient diagnostics, PID intervention and the V-MAE–JSD trade-off</b></summary>
 
-[![Stage 2 gradient cosines and physics scaling, supervised and physics losses, intervention rates, and supervised MAE versus momentum residual](fig/diagnostics.png)](fig/diagnostics.png)
+[![Stage 2 gradient cosines and physics scaling, supervised and physics losses, intervention rates across methods, and V-MAE versus JSD](fig/diagnostics.png)](fig/diagnostics.png)
 
-This earlier experiment compares several CGTC variants. Panel D plots supervised MAE against the momentum residual on a logarithmic horizontal axis. The matched-budget table above reports velocity MAE, continuity residuals and JSD.
+Panels A and B track gradient conflict, the admitted physics scale and the effect of PID damping over 250 epochs. Panel C compares negative cosine and intervention rates across methods. Panel D plots V-MAE against JSD. Pink crosses mark JSD values above 0.30, and the inset separates methods with similar errors.
 
 </details>
 
