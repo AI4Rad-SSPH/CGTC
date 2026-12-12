@@ -127,8 +127,21 @@ def ribbons(ax, dx=0, dy=0):
             )
 
 
-def cover():
-    fig, ax = canvas(1100, 350)
+def seals(ax, x, y, side):
+    """Place the two institution marks in the original colors."""
+    for i, filename in enumerate(("donghua.png", "sixth.png")):
+        left = x + i * (side + 16)
+        mark = plt.imread(BASE / "assets" / filename)
+        ax.imshow(
+            mark,
+            extent=(left, left + side, y + side, y),
+            interpolation="lanczos",
+            aspect="auto",
+        )
+
+
+def cover_banner(mobile=False):
+    fig, ax = canvas(1100, 730 if mobile else 462)
     for i, c in enumerate(PALETTE):
         block(ax, 48 + i * 10, 40, 8, 13, c)
     label(ax, 145, 47, "AAAI 2027", 15, MONO, weight="bold")
@@ -140,8 +153,35 @@ def cover():
             rule(ax, x - 5, y, x + 5, y, QUIET, 0.8)
             rule(ax, x, y - 5, x, y + 5, QUIET, 0.8)
     ribbons(ax, 452, -20)
-    label(ax, 1035, 306, "BURGERS    /    u(x, t)", 13, MONO, QUIET, ha="right")
-    export(fig, OUT / "cover.png")
+    rule(ax, 48, 325, 1053, 325)
+    credits = [
+        ("CO-FIRST AUTHORS", "Yao Zeng & Zhuo Li"),
+        ("CORRESPONDING AUTHORS", "Ruipeng Zhang & Yuehua Li"),
+    ]
+    institutions = "Donghua University   ·   Shanghai Sixth People’s Hospital"
+    signature = "SSHP · AI4Rad"
+    if mobile:
+        for x, (role, names) in zip((48, 566), credits):
+            label(ax, x, 383, role, 27, MONO, QUIET, weight="bold")
+            label(ax, x, 445, names, 41, SERIF)
+        label(ax, 48, 520, institutions, 34, SANS, QUIET)
+        seals(ax, 48, 577, 112)
+        rule(ax, 332, 593, 332, 673, LINE, 2)
+        label(ax, 375, 635, signature, 38, SANS, weight="bold")
+    else:
+        seals(ax, 48, 351, 79)
+        rule(ax, 242, 366, 242, 415, LINE, 1.2)
+        label(ax, 261, 391, signature, 19.5, SANS, weight="bold")
+        for x, (role, names) in zip((464, 754), credits):
+            label(ax, x, 355, role, 14, MONO, QUIET, weight="bold")
+            label(ax, x, 386, names, 25, SERIF)
+        label(ax, 464, 423, institutions, 19, SANS, QUIET)
+    export(fig, OUT / ("cover_mobile.png" if mobile else "cover.png"))
+
+
+def cover():
+    cover_banner()
+    cover_banner(mobile=True)
     fig, ax = canvas(630, 324)
     ribbons(ax, 0, -19)
     fig.patch.set_alpha(0)

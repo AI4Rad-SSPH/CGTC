@@ -12,6 +12,8 @@ python figures/gallery/source/front.py --animate
 
 [Front-page source](source/front.py) · [Cover](exports/cover.png) · [Eight methods](exports/wave8.gif) · [Mobile animation](exports/wave8_mobile.gif) · [Paired changes](exports/overview.png)
 
+The cover and its [mobile layout](exports/cover_mobile.png) use the [Donghua University emblem](https://www.dhu.edu.cn/5952/list.htm) and the Shanghai Sixth People’s Hospital emblem. The [local assets](assets) are required to redraw the covers.
+
 The cover layers the Burgers reference profiles at time indices 0, 4, 9, 15, 23, 33, 46 and 63 for case 400 and seed 2025. The angle and spacing are illustrative. The quantitative animation uses all 64 frames on fixed axes. It uses the stored fields from the same case and the original MAEs at epoch 100. Bands span the gap between reference and prediction.
 
 The homepage shows eight methods at their default settings. The [four-panel comparison](exports/wave.gif) in the controlled PDE analysis includes the separate PCGrad strength sweep. The same command renders both layouts, static alternatives for reduced motion and the [acceptance banner](exports/accepted.png).

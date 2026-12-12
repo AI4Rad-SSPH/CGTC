@@ -1,4 +1,7 @@
-![CGTC · Constraint-Guided Training Control · AAAI 2027](figures/gallery/exports/cover.png)
+<picture>
+  <source media="(max-width: 660px)" srcset="figures/gallery/exports/cover_mobile.png">
+  <img width="100%" src="figures/gallery/exports/cover.png" alt="CGTC · AAAI 2027. Co-first authors Yao Zeng and Zhuo Li. Corresponding authors Ruipeng Zhang and Yuehua Li. Donghua University and Shanghai Sixth People’s Hospital. SSHP · AI4Rad.">
+</picture>
 
 <h1 align="center"><strong>Constraint-Guided Training Control:<br>Hierarchical Constraints and Feedback Cooling<br>for Stabilizing Multi-Objective Co-Learning</strong></h1>
 
