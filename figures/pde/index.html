@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>CGTC · Controlled PDE atlas</title>
+<link rel="stylesheet" href="atlas.css">
+<script defer src="data/index.js"></script><script defer src="atlas.js"></script></head>
+<body>
+<header><div class="wrap"><div class="nav"><strong><span>CGTC</span> &nbsp; / &nbsp; EXPERIMENT ATLAS</strong><a href="data/metrics.csv" download>Test scores ↓</a><a href="data/anchors.csv" download>Anchors ↓</a></div>
+<h1>Controlled PDEs</h1><p id="cover">Four equations · 16 training methods · Three seeds</p>
+<div id="tabs" role="group" aria-label="Equation"></div></div></header>
+<main class="wrap">
+<div id="filter">
+<label>Experiment<select id="block"></select></label>
+<label>Checkpoint<select id="mode"></select></label>
+<label>Seed<select id="seed"><option>2025</option><option>2026</option><option>2027</option></select></label>
+<label>Test case<span class="switch"><button type="button" aria-label="Previous case" id="prev">‹</button><select id="sample"></select><button type="button" aria-label="Next case" id="next">›</button></span></label>
+</div>
+<div class="refbox">
+<div class="reference"><canvas id="ref" width="64" height="64" aria-label="Reference solution"></canvas><div><b>Reference</b><p>Time ↑<br>Space →</p></div></div>
+<div class="legends"><div>Normalized field <i class="solution"></i><div class="ticks"><span>−0.10</span><span>0.50</span><span>1.10</span></div></div>
+<div>Absolute error <i class="error"></i><div class="ticks"><span>0</span><span>0.425</span><span>0.85</span></div></div></div>
+<div class="time"><div><label for="clock">Time slice</label><output id="time"></output></div><div><button id="play" aria-label="Play or pause time slices">Play</button><input type="range" min="0" max="63" value="21" id="clock"></div><p>White is the reference. Gold is the prediction.</p></div>
+</div>
+<h2 id="title">Predictions and errors</h2>
+<p id="note"></p><p role="status" id="status">Loading saved fields…</p>
+<section id="cards" aria-label="Method comparison"></section>
+<section class="summary"><h2>Test-set scores</h2><p>Each row summarizes all 100 test cases for the selected seed and checkpoint. Bars start at zero and share a linear scale within each metric. Lower values are better. Changing the example above leaves this table unchanged.</p>
+<div class="scroll"><table><thead><tr><th>Method or setting</th><th>Epoch</th><th>MAE</th><th>Lₚ⁹⁵</th></tr></thead><tbody id="scores"></tbody></table></div></section>
+<details><summary>Supervised anchors and data coverage</summary>
+<p>Shared anchors were selected on validation data. They have no held-out test predictions. The minimum of 50 epochs applies to training duration. The validation optimum can occur earlier.</p>
+<div class="scroll"><table><thead><tr><th>Task</th><th>Seed</th><th>Trained</th><th>Selected</th><th>Val MAE</th></tr></thead><tbody id="anchors"></tbody></table></div>
+<p>Each heatmap uses 64 spatial locations on [−1, 1) and 64 time samples from 0 to 1. The time control follows the stored solution at t = j / 63. The example MAE uses all 4,096 points. Spatiotemporal fields are quantized to 16 bits for display. All reported metrics come from the original evaluations before compression. The controlled problems were generated for this study.</p></details>
+<footer>CGTC &nbsp; / &nbsp; DGCNN &nbsp; · &nbsp; <a href="data/case-mae.csv" download>Case MAE for every main comparison ↓</a></footer>
+</main>
+<dialog id="zoom"><form method="dialog"><button aria-label="Close">Close ×</button></form><h2 id="zoomTitle"></h2><div id="zoomGrid"></div><p id="zoomNote"></p></dialog>
+</body></html>

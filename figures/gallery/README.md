@@ -10,6 +10,8 @@ python figures/gallery/source/plot.py --animate
 
 The script uses Matplotlib with an off-screen backend, NumPy, pandas and Pillow. It writes 300 dpi PNG figures and SVG files with editable labels to [exports](exports). The field heatmaps within the SVG files retain raster cells. Omit `--animate` to skip the GIF. No training, network requests, original run directories or private patient tables are needed.
 
+The [16-method atlas](../pde/README.md) has a separate renderer for all methods, additional experiments, seeds and checkpoints.
+
 ## Source tables
 
 | File | Rows | Scope |

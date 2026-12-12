@@ -21,7 +21,7 @@ CGTC gives supervised prediction priority. It limits the direction and magnitude
 
 [![The reference field and two predictions evolve at 64 time steps for advection, reaction–diffusion, Burgers and Allen–Cahn](figures/gallery/exports/evolution.gif)](docs/controlled-pdes.md)
 
-**Explore the results** · [Field maps and spatial profiles](docs/controlled-pdes.md#field-maps) · [16 methods](docs/controlled-pdes.md#method-comparison) · [Vascular anatomy](docs/gallery.md#vascular-anatomy) · [Five backbones](docs/gallery.md#additional-backbones) · [Steady flows](docs/gallery.md#steady-flows)
+**Explore the results** · [16-method field maps](docs/controlled-pdes.md#field-maps) · [38-page PDF](figures/pde/plots/atlas.pdf) · [Interactive viewer](figures/pde/README.md) · [Vascular anatomy](docs/gallery.md#vascular-anatomy) · [Five backbones](docs/gallery.md#additional-backbones) · [Steady flows](docs/gallery.md#steady-flows)
 
 ## Quick start
 
@@ -112,9 +112,13 @@ Each equation has 400 development cases and 100 held-out cases. DGCNN predicts t
 
 CGTC reduced the residual tail on all four equations. Reaction–diffusion illustrates the trade-off with a small increase in MAE. These are locally generated controlled problems, separate from the official PDEBench datasets.
 
-[![Reference fields, supervised predictions, CGTC predictions and absolute errors on the first held-out trajectory of each equation](figures/gallery/exports/fields.png)](docs/controlled-pdes.md)
+[![Advection predictions and absolute errors for all 16 methods on the same trajectory](figures/pde/plots/advection.png)](docs/controlled-pdes.md#field-maps)
 
-The animation and field maps show the first test case of each equation for seed 2025. [Open the PDE gallery](docs/controlled-pdes.md) for spatial profiles, error over time, per-seed results and all 16 methods.
+**All 16 methods** · [Advection](docs/controlled-pdes.md#advection-fields) · [Reaction–diffusion](docs/controlled-pdes.md#reaction-diffusion-fields) · [Burgers](docs/controlled-pdes.md#burgers-fields) · [Allen–Cahn](docs/controlled-pdes.md#allen-cahn-fields)
+
+Each method has a predicted field on the left and absolute error on the right. The overview animation and the 16-method panels use case 400 and seed 2025. The [full PDF](figures/pde/plots/atlas.pdf) covers all three seeds and the additional Burgers experiments. The [interactive atlas](figures/pde/README.md) supports synchronized playback, alternate checkpoints and case selection.
+
+[All 100 test cases](figures/pde/plots/all_cases.png) · [Test scores](figures/pde/data/metrics.csv) · [Training controls and ablations](docs/controlled-pdes.md#additional-burgers-experiments)
 
 ### Supplementary results
 

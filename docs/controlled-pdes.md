@@ -1,12 +1,14 @@
 # Four controlled PDEs
 
-[Home](../README.md) · [Field maps](#field-maps) · [All 16 methods](#method-comparison) · [Individual equations](#spatial-profiles) · [Data and plotting code](../figures/gallery/README.md)
+[Home](../README.md) · [Field maps](#field-maps) · [All 16 methods](#method-comparison) · [Individual equations](#spatial-profiles) · [38-page PDF](../figures/pde/plots/atlas.pdf) · [Interactive viewer](../figures/pde/README.md)
 
 How does a lower equation residual affect the field that DGCNN predicts? Across the four equations, CGTC reduced the 95th percentile of the absolute residual in **12 of 12** paired runs. Prediction MAE fell in **8 of 12**. All three reaction–diffusion runs traded a small increase in MAE for lower residuals.
 
-![Four evolving normalized profiles, showing the reference in white, supervision in dashed orange and CGTC in teal](../figures/gallery/exports/evolution.gif)
+[![Sixteen synchronized predictions against the same advection reference](../figures/pde/plots/advection.gif)](#field-maps)
 
-The animation follows 64 evaluation times for the first test case of each equation at seed 2025. Each model predicts the full space–time field in one pass. Playback moves through the predicted field in physical time. Training epochs do not appear in the animation.
+The white curve shows the reference. Each dashed gold curve is a different method on the same trajectory. The animation steps through 64 stored solution times. All 16 models predict an entire field in one pass.
+
+[Advection](#advection-fields) · [Reaction–diffusion](#reaction-diffusion-fields) · [Burgers](#burgers-fields) · [Allen–Cahn](#allen-cahn-fields) · [All cases](#all-test-cases) · [Additional experiments](#additional-burgers-experiments)
 
 ## Matched test results
 
@@ -34,11 +36,45 @@ MAE measures the normalized scalar field. Lₚ⁹⁵ uses the [equation residual
 
 ## Field maps
 
-![Across four equations, the first three columns show the reference, supervised and CGTC fields. The last two show absolute pointwise errors.](../figures/gallery/exports/fields.png)
+Every comparison below uses the first test trajectory, case 400, seed 2025 and the matched checkpoint at epoch 100. The small field at the upper left is the reference. Every method shows a **prediction on the left** and an **absolute error on the right**. Its number is the MAE of this example. The horizontal axis is space and the vertical axis is solution time. The entire set uses one color scale for fields and one for errors.
 
-Space increases to the right over the periodic domain [−1, 1). Time increases upwards from 0 to 1. The three field columns share a normalized scale from 0 to 1. Both error columns use absolute differences from the reference on a common scale from 0 to 0.22. The rightmost panels measure prediction error, which is distinct from the differential equation residual.
+### Advection fields
 
-[Editable SVG](../figures/gallery/exports/fields.svg) · [Sampled trajectories](../figures/gallery/data/trajectories.csv) · [Animation](../figures/gallery/exports/evolution.gif)
+[![Advection predictions and absolute errors for all sixteen methods](../figures/pde/plots/advection.png)](../figures/pde/plots/advection.png)
+
+[Play all 16 methods](../figures/pde/plots/advection.gif) · [PNG](../figures/pde/plots/advection.png) · [SVG](../figures/pde/plots/advection.svg)
+
+### Reaction-diffusion fields
+
+[![Reaction–diffusion predictions and absolute errors for all sixteen methods](../figures/pde/plots/reaction_diffusion.png)](../figures/pde/plots/reaction_diffusion.png)
+
+[Play all 16 methods](../figures/pde/plots/reaction_diffusion.gif) · [PNG](../figures/pde/plots/reaction_diffusion.png) · [SVG](../figures/pde/plots/reaction_diffusion.svg)
+
+### Burgers fields
+
+[![Burgers predictions and absolute errors for all sixteen methods](../figures/pde/plots/burgers.png)](../figures/pde/plots/burgers.png)
+
+[Play all 16 methods](../figures/pde/plots/burgers.gif) · [PNG](../figures/pde/plots/burgers.png) · [SVG](../figures/pde/plots/burgers.svg)
+
+### Allen-Cahn fields
+
+[![Allen–Cahn predictions and absolute errors for all sixteen methods](../figures/pde/plots/allen_cahn.png)](../figures/pde/plots/allen_cahn.png)
+
+[Play all 16 methods](../figures/pde/plots/allen_cahn.gif) · [PNG](../figures/pde/plots/allen_cahn.png) · [SVG](../figures/pde/plots/allen_cahn.svg)
+
+## All test cases
+
+![Normalized MAE for all 100 individual test cases per equation and all sixteen methods](../figures/pde/plots/all_cases.png)
+
+Each cell is the mean normalized MAE for one test ID across seeds 2025, 2026 and 2027. Within each panel, columns retain the same case order for every method. A square-root color scale makes differences at low MAE visible. The colorbar is labeled in MAE units.
+
+[All 19,200 case scores](../figures/pde/data/case-mae.csv) · [SVG](../figures/pde/plots/all_cases.svg) · [Validation and stop epochs](../figures/pde/data/anchors.csv)
+
+## Additional Burgers experiments
+
+The [38-page atlas](../figures/pde/plots/atlas.pdf) covers the same fixed example across all three seeds. Pages 3–14 show the four main comparisons. Pages 15–38 show cold starts, feedback controls, ablations, sensitivity, strength sweeps, fourth-order time differences and extended training. The [offline viewer](../figures/pde/README.md) provides the same experiments for the first, middle and last test positions. It also lets you switch between the fixed budget, validation-best and final epochs where available.
+
+[Every recorded test score](../figures/pde/data/metrics.csv) · [Run counts and settings](../figures/pde/README.md#coverage)
 
 ## Method comparison
 
@@ -49,6 +85,18 @@ Each column has its own logarithmic color scale. Darker cells indicate smaller v
 [Editable SVG](../figures/gallery/exports/methods.svg) · [Method definitions](methods.md) · [Warm starts and available cold starts](../figures/gallery/data/matched.csv)
 
 ## Spatial profiles
+
+The following close-ups focus on supervised continuation and CGTC. They use tighter color limits than the 16-method comparisons.
+
+![Four evolving normalized profiles, showing the reference in white, supervision in dashed orange and CGTC in teal](../figures/gallery/exports/evolution.gif)
+
+The animation follows 64 evaluation times for the first test case of each equation at seed 2025. Each model predicts the full space–time field in one pass. Playback moves through the predicted field in physical time. Training epochs do not appear in the animation.
+
+![Across four equations, the first three columns show the reference, supervised and CGTC fields. The last two show absolute pointwise errors.](../figures/gallery/exports/fields.png)
+
+Space increases to the right over the periodic domain [−1, 1). Time increases upwards from 0 to 1. The three field columns share a normalized scale from 0 to 1. Both error columns use absolute differences from the reference on a common scale from 0 to 0.22. The rightmost panels measure prediction error, which is distinct from the differential equation residual.
+
+[Editable SVG](../figures/gallery/exports/fields.svg) · [Sampled trajectories](../figures/gallery/data/trajectories.csv) · [Animation](../figures/gallery/exports/evolution.gif)
 
 The next four figures use the same fixed examples as the animation. The lower row compares solutions at time indices 21 and 42 and plots mean absolute error over all 64 spatial locations at each time. The footer reports MAE for that one trajectory. A single example can differ from the test average.
 
