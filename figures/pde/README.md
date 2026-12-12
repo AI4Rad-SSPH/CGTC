@@ -24,6 +24,12 @@ The eight additional groups apply to Burgers. The selector lists only the groups
 
 The 510 test runs include 1,542 checkpoint labels. Several labels can refer to the same epoch of a run. The atlas stores 1,266 distinct checkpoints plus 12 reference sets. Only the matched budget should be used for a fixed-duration comparison. Validation-best and final checkpoints can have different training durations.
 
+## Reading the comparisons
+
+[Paired MAE and residual changes](../../docs/controlled-pdes.md#paired-results) · [PCGrad strength sweep](../../docs/controlled-pdes.md#one-wave-four-settings) · [Controller events](../../docs/controller.md#recorded-actions)
+
+The CAGrad sweep shows the effective α of 0.9 for the upper endpoint on PDF pages 25, 29 and 33. The planned 1.0 was outside this implementation's range. The nominal comparison uses α = 0.5.
+
 ## Data conventions
 
 The repository edition contains field maps for fixed test positions 400, 450 and 499, chosen by test order. The numerical results span all 100 test cases. Each heatmap uses the 64 × 64 grid. Coordinates run from −1 to just below 1 horizontally, with time increasing upwards from 0 to 1. All 16-method panels use field limits of −0.10 to 1.10 and absolute error limits of 0 to 0.85.

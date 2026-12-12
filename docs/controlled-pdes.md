@@ -1,6 +1,6 @@
 # Four controlled PDEs
 
-[Home](../README.md) · [Field maps](#field-maps) · [All 16 methods](#method-comparison) · [Individual equations](#spatial-profiles) · [38-page PDF](../figures/pde/plots/atlas.pdf) · [Interactive viewer](../figures/pde/README.md)
+[Home](../README.md) · [Paired results](#paired-results) · [Physics strength](#one-wave-four-settings) · [Field maps](#field-maps) · [All 16 methods](#method-comparison) · [Individual equations](#spatial-profiles) · [38-page PDF](../figures/pde/plots/atlas.pdf) · [Interactive viewer](../figures/pde/README.md)
 
 How does a lower equation residual affect the field that DGCNN predicts? Across the four equations, CGTC reduced the 95th percentile of the absolute residual in **12 of 12** paired runs. Prediction MAE fell in **8 of 12**. All three reaction–diffusion runs traded a small increase in MAE for lower residuals.
 
@@ -33,6 +33,44 @@ MAE measures the normalized scalar field. Lₚ⁹⁵ uses the [equation residual
 | Allen–Cahn | −10.9% | −26.0% | 3/3 | 3/3 |
 
 [Per-seed scores](../figures/gallery/data/matched.csv) · [Paired changes including Aneumo](../figures/gallery/exports/paired.svg) · [Anchor durations](experiments.md#anchor-duration)
+
+## Paired results
+
+The reference for each point is supervised continuation on the same equation and seed. All 16 methods start from identical weights within that pair and reset optimizer and method state. Each score uses the 100 test cases at epoch 100. The four tasks reuse their respective test cases across the three seeds.
+
+[![Per-seed MAE changes and residual reductions across 15 methods against supervision](../figures/gallery/exports/paired_pde.png)](../figures/gallery/exports/paired_pde.svg)
+
+For each pair, compute the percentage change in MAE as 100 × (method MAE / supervised MAE − 1). A pair counts if this change is at most the stated tolerance and Lₚ⁹⁵ is strictly lower. The residual drop is 100 × (1 − method Lₚ⁹⁵ / supervised Lₚ⁹⁵). The figure gives the median of those 12 drops, including pairs outside the MAE tolerance.
+
+**How much does the tolerance matter?** Each number below counts qualifying pairs out of 12. The tolerances describe the archived results after training. They are separate from the controller's directional budget and the distributional criteria used on Aneumo.
+
+| Method | 0% | 2% | 5% | 10% | 20% |
+|:---|---:|---:|---:|---:|---:|
+| FAMO | 9 | 9 | 9 | 10 | 11 |
+| ConFIG | 5 | 6 | 7 | 8 | 9 |
+| DCGD | 8 | 8 | 9 | 9 | 9 |
+| **CGTC** | **8** | **10** | **12** | **12** | **12** |
+
+FAMO had more simultaneous improvements at zero tolerance. DCGD had a median residual drop of 51.5% compared with 23.2% for CGTC. The largest MAE increase for DCGD was 31.52% on reaction–diffusion, while the largest increase for CGTC was 2.34%. These are observed extremes over 12 comparisons. The available seeds give limited evidence about future runs.
+
+[All 180 paired results at five tolerances](../figures/gallery/data/paired_pde.csv) · [Full method table](#method-comparison) · [Controller analysis](controller.md)
+
+## One wave, four settings
+
+[![The same Burgers test case under supervision, two PCGrad physics scales and CGTC](../figures/gallery/exports/burgers_profiles.gif)](../figures/gallery/exports/burgers_profiles.svg)
+
+A constant field makes the derivatives in the Burgers residual vanish. The labels still penalize a flat prediction. The network receives the initial profile as input, but its predictions at time zero can deviate from that profile. All four panels use seed 2025, case 400 and the same epoch. The clock shows physical time. Each displayed MAE covers all 4,096 points in the example.
+
+The middle two panels hold the PCGrad rule fixed and change the multiplier applied to the physics loss before computing the task gradients. The default run is nearly flat at the very first solution time. Across all 64 frames of this example its spatial standard deviation stays below 0.7% of the reference value. The smaller multiplier recovers much of the shape. In this example the PCGrad error falls from 0.0924 to 0.0291. The effect varies by seed, as the test results below show.
+
+| Burgers setting | MAE 2025 | MAE 2026 | MAE 2027 | Mean MAE | Mean Lₚ⁹⁵ |
+|:---|---:|---:|---:|---:|---:|
+| Supervised | 0.0372 | 0.0230 | 0.0238 | 0.0280 | 3.0488 |
+| PCGrad ×1 | 0.1144 | 0.0565 | 0.0525 | 0.0745 | 0.5979 |
+| PCGrad ×0.001 | 0.0355 | 0.0260 | 0.0256 | 0.0290 | 1.5234 |
+| **CGTC** | **0.0380** | **0.0223** | **0.0215** | **0.0273** | **2.0695** |
+
+The ×0.001 row comes from the separate Burgers strength sweep. The default comparison above keeps ×1. Neither row establishes an optimal setting. In the original campaign, the sweep multiplier was applied before the optimization engine. The public training command exposes the default settings. The [atlas](../figures/pde/README.md) can replay the recorded sweep without training.
 
 ## Field maps
 
@@ -75,6 +113,18 @@ Each cell is the mean normalized MAE for one test ID across seeds 2025, 2026 and
 The [38-page atlas](../figures/pde/plots/atlas.pdf) covers the same fixed example across all three seeds. Pages 3–14 show the four main comparisons. Pages 15–38 show cold starts, feedback controls, ablations, sensitivity, strength sweeps, fourth-order time differences and extended training. The [offline viewer](../figures/pde/README.md) provides the same experiments for the first, middle and last test positions. It also lets you switch between the fixed budget, validation-best and final epochs where available.
 
 [Every recorded test score](../figures/pde/data/metrics.csv) · [Run counts and settings](../figures/pde/README.md#coverage)
+
+### When conflict persists
+
+The [action timeline](controller.md#recorded-actions) shows frequent backoff on Burgers. The base weight reached its floor in 278 of 300 epochs across seeds. At the same budget, removing the event logic while retaining the gradient guard and PID improved both mean errors in this particular experiment.
+
+| Burgers variant | Mean MAE | Mean Lₚ⁹⁵ |
+|:---|---:|---:|
+| Guard only | 0.0286 | 1.6256 |
+| No conflict events | 0.0251 | 1.9201 |
+| **CGTC** | **0.0273** | **2.0695** |
+
+These results illustrate the cost of conservative control on one equation. The [recorded checkpoints](../figures/pde/data/metrics.csv) include all 11 component variants under group B1. The default run appears in group A1.
 
 ## Method comparison
 

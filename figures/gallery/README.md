@@ -8,15 +8,30 @@ From the repository root, install the [project requirements](../../requirements.
 python figures/gallery/source/plot.py --animate
 ```
 
-The script uses Matplotlib with an off-screen backend, NumPy, pandas and Pillow. It writes 300 dpi PNG figures and SVG files with editable labels to [exports](exports). The field heatmaps within the SVG files retain raster cells. Omit `--animate` to skip the GIF. No training, network requests, original run directories or private patient tables are needed.
+The first script uses Matplotlib with an off-screen backend, NumPy, pandas and Pillow. It writes 300 dpi PNG figures and SVG files with editable labels to [exports](exports). The field heatmaps within the SVG files retain raster cells. Omit `--animate` to skip the GIF. No training, network requests, original run directories or private patient tables are needed.
 
 The [16-method atlas](../pde/README.md) has a separate renderer for all methods, additional experiments, seeds and checkpoints.
+
+## Matched comparisons and controller traces
+
+The second script redraws the following figures without training. It reads the saved comparison metrics and feedback records, then checks the recorded action sequence against the current and smoothed conflict scores. It writes a PNG preview and an editable SVG for each figure. The optional animation includes all 64 stored times. Every path is relative to this repository.
+
+| View | Source | What to read |
+|:---|:---|:---|
+| [Burgers animation](exports/burgers_profiles.gif) · [First frame](exports/burgers_profiles.svg) | [Atlas fields](../pde/data) | Same sample, time, axes and budget for supervision, two PCGrad settings and CGTC. |
+| [Paired results](exports/paired_pde.svg) | [Atlas metrics](../pde/data/metrics.csv) | Each marker compares a method with supervised continuation on the same task and seed. |
+| [Controller actions](exports/feedback.svg) | [Epoch records](data/feedback.csv) | Event selection and eligible PID updates are counted separately. |
+
+[Rendering code](source/evidence.py) · [Interpretation and method limits](../../docs/controller.md)
 
 ## Source tables
 
 | File | Rows | Scope |
 |:---|---:|:---|
 | [matched.csv](data/matched.csv) | 264 | Held-out aggregate metrics by method, task, start and seed. There are 240 warm runs across five tasks and 24 cold runs on Aneumo and Burgers. |
+| [paired_pde.csv](data/paired_pde.csv) | 180 | Derived from the main PDE metrics. Percentage changes and qualifying pairs at five descriptive MAE tolerances. |
+| [feedback.csv](data/feedback.csv) | 1,500 | First 100 warm epochs on five tasks and three seeds. Includes raw conflict score, conflict EMA, event, PID eligibility, end-of-epoch base weight, unweighted feedback MSE and setpoint. |
+| [adamw.csv](data/adamw.csv) | 90 | Same-batch one-step probes from Aneumo and Burgers. The epoch identifies the saved state before the probe. |
 | [trajectories.csv](data/trajectories.csv) | 16,384 | Normalized references and two predictions at 4,096 sampled locations per equation. Only generated scalar fields are included. |
 | [relative.csv](data/relative.csv) | 11 | Reported relative changes, distributional status and available seed counts from supplementary Tables 2 and 4. |
 | [supplement.csv](data/supplement.csv) | 168 | V-MAE, Lₚ⁹⁵, JSD and status from Tables 3, 5, 6, 7 and 11. The steady-flow point estimates have blank seed counts and standard deviations. |

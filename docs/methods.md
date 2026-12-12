@@ -6,6 +6,8 @@ The two objectives are supervised regression and a physics residual. The same [r
 
 ## CGTC
 
+[Worked gradient example](controller.md#one-batch) · [Feedback timeline](controller.md#recorded-actions) · [AdamW probes](controller.md#what-adamw-actually-did)
+
 The [configuration](../CGTC/configs/cgtc.yaml) records the controller parameters. The runner sets the residual target to 0.18 for Aneumo and half the anchor residual MSE on controller A for each controlled PDE. Calibration uses the shared anchor even for the matched cold start.
 
 | Component | Settings | Behavior |

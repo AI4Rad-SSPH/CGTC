@@ -8,20 +8,28 @@
 
 <p align="center">
   <a href="#quick-start">Quick start</a> &nbsp;·&nbsp;
-  <a href="#method">Method</a> &nbsp;·&nbsp;
-  <a href="#results">Results</a> &nbsp;·&nbsp;
-  <a href="docs/experiments.md">Reproduction guide</a> &nbsp;·&nbsp;
-  <a href="docs/controlled-pdes.md">Four controlled PDEs</a> &nbsp;·&nbsp;
-  <a href="docs/gallery.md">Supplementary results</a>
+  <a href="docs/controller.md">Inside CGTC</a> &nbsp;·&nbsp;
+  <a href="docs/controlled-pdes.md">16 methods</a> &nbsp;·&nbsp;
+  <a href="docs/gallery.md">Flow gallery</a> &nbsp;·&nbsp;
+  <a href="docs/experiments.md">Reproduce</a> &nbsp;·&nbsp;
+  <a href="figures/pde/plots/atlas.pdf">PDF atlas</a>
 </p>
 
-**How much physics can a supervised model safely absorb?** A flow predictor can make its divergence small by predicting an almost constant velocity field. The residual improves while the model loses the flow pattern it was trained to recover.
+**How much physics can a model learn without losing the field it predicts?** A constant solution can satisfy the Burgers equation while missing the entire wave. CGTC gives supervised prediction priority. It projects and caps each physics contribution, then uses feedback to adjust its weight over time.
 
-CGTC gives supervised prediction priority. It limits the direction and magnitude of the physics gradient at each step, then adjusts its weight using residual and conflict feedback. This lets us measure what a reduction in the physics residual costs in prediction error.
+[![Four synchronized Burgers profiles. At the default physics scale PCGrad is nearly flat. A lower scale restores much of the wave. CGTC retains the main peaks and troughs.](figures/gallery/exports/burgers_profiles.gif)](docs/controlled-pdes.md#one-wave-four-settings)
 
-[![The reference field and two predictions evolve at 64 time steps for advection, reaction–diffusion, Burgers and Allen–Cahn](figures/gallery/exports/evolution.gif)](docs/controlled-pdes.md)
+The dashed curves follow the same test case through physical time. The two PCGrad panels change only the physics loss multiplier. At ×0.001, PCGrad recovers the wave and has slightly lower error than CGTC on this case. [Still frame](figures/gallery/exports/burgers_profiles.png) · [All 16 predictions](figures/pde/plots/burgers.gif) · [Three-seed comparison](docs/controlled-pdes.md#one-wave-four-settings)
 
-**Explore the results** · [16-method field maps](docs/controlled-pdes.md#field-maps) · [38-page PDF](figures/pde/plots/atlas.pdf) · [Interactive viewer](figures/pde/README.md) · [Vascular anatomy](docs/gallery.md#vascular-anatomy) · [Five backbones](docs/gallery.md#additional-backbones) · [Steady flows](docs/gallery.md#steady-flows)
+## What the four PDEs show
+
+Across four equations and three seeds, **CGTC lowered the residual percentile in 12 of 12 comparisons** against supervised continuation. MAE fell in eight. The largest increase was **2.34%**. Other methods often reduced the residual further.
+
+[![All 15 physics methods compared with the same supervised continuation for each equation and seed. CGTC stays within a 5 percent MAE increase in all 12 pairs.](figures/gallery/exports/paired_pde.png)](docs/controlled-pdes.md#paired-results)
+
+The 5% tolerance is a descriptive choice for this figure. At zero tolerance, FAMO improved both metrics in 9 pairs and CGTC in 8. These comparisons use the default settings at epoch 100. The training controller has a separate gradient budget.
+
+[Other tolerances](docs/controlled-pdes.md#paired-results) · [Every paired score](figures/gallery/data/paired_pde.csv) · [Interactive atlas](figures/pde/README.md) · [Controller actions](docs/controller.md#recorded-actions) · [Aneumo and PDE results](#results)
 
 ## Quick start
 
@@ -34,7 +42,7 @@ python -m pip install -r requirements.txt
 python -m CGTC.demo
 ```
 
-The demo takes one supervised step and three controlled steps with a small DGCNN. It uses all **4,096** labels on one trajectory and measures feedback on the other. Look for the gradient cosine, physics coefficient and controller action in the output. The demo tests the update rule, not convergence.
+The demo takes one supervised step and three controlled steps with a small DGCNN. It uses all **4,096** labels on one trajectory and measures feedback on the other. Look for the gradient cosine, physics coefficient and controller action in the output. The demo checks the update rule. Full experiments use the training commands below.
 
 | Start here | What you can do |
 |:---|:---|
@@ -51,7 +59,16 @@ The demo takes one supervised step and three controlled steps with a small DGCNN
 2. **Control the gradient.** The [gradient guard](CGTC/core/guard.py) projects a conflicting physics contribution to the permitted boundary and caps its norm relative to supervision.
 3. **Respond to conflict.** A [log-domain PID controller](CGTC/core/pid.py) tracks a residual target. The [feedback loop](CGTC/core/control.py) can damp the next adjustment or reduce the coefficient and pause updates.
 
-The budget applies to the gradient before the optimizer step. It does not bound test MAE or guarantee stability over an entire training trajectory.
+The budget applies to the gradient before the optimizer step. AdamW can change its direction. [Follow one update](docs/controller.md#one-batch) · [Inspect the 90 AdamW probes](docs/controller.md#what-adamw-actually-did) · [Run the controller tests](tests/test_cgtc_controller.py)
+
+<details>
+<summary><b>When does the controller back off?</b></summary>
+
+[![Epoch-level controller actions for all five tasks and three seeds](figures/gallery/exports/feedback.png)](docs/controller.md#recorded-actions)
+
+On Burgers, the controller triggered backoff in 288 of 300 epochs across the three seeds. Network training continued while the PID paused. [Read the event rules and limitations](docs/controller.md#one-epoch).
+
+</details>
 
 <details>
 <summary><b>Why residuals alone can be misleading</b></summary>
@@ -62,7 +79,7 @@ The budget applies to the gradient before the optimizer step. It does not bound 
 
 ## Results
 
-The tables below report **three-seed means from the paper** under matched DGCNN training budgets. Each point compares CGTC with supervised continuation from the same checkpoint. The chart shows changes relative to supervision, averaged over seed pairs. Compare residual magnitudes within each benchmark.
+The tables report three-seed means under matched DGCNN training budgets. The chart averages changes relative to supervision across seed pairs. Each benchmark has its own residual units.
 
 [![Paired changes in prediction error and residuals for Aneumo and four controlled PDEs. The residual fell on all five benchmarks.](figures/gallery/exports/paired.png)](figures/gallery/data/matched.csv)
 
@@ -112,11 +129,11 @@ Each equation has 400 development cases and 100 held-out cases. DGCNN predicts t
 
 CGTC reduced the residual tail on all four equations. Reaction–diffusion illustrates the trade-off with a small increase in MAE. These are locally generated controlled problems, separate from the official PDEBench datasets.
 
-[![Advection predictions and absolute errors for all 16 methods on the same trajectory](figures/pde/plots/advection.png)](docs/controlled-pdes.md#field-maps)
+[![Evolving reference, supervised and CGTC profiles for the four equations](figures/gallery/exports/evolution.gif)](docs/controlled-pdes.md#spatial-profiles)
 
 **All 16 methods** · [Advection](docs/controlled-pdes.md#advection-fields) · [Reaction–diffusion](docs/controlled-pdes.md#reaction-diffusion-fields) · [Burgers](docs/controlled-pdes.md#burgers-fields) · [Allen–Cahn](docs/controlled-pdes.md#allen-cahn-fields)
 
-Each method has a predicted field on the left and absolute error on the right. The overview animation and the 16-method panels use case 400 and seed 2025. The [full PDF](figures/pde/plots/atlas.pdf) covers all three seeds and the additional Burgers experiments. The [interactive atlas](figures/pde/README.md) supports synchronized playback, alternate checkpoints and case selection.
+The animation and the 16-method panels use case 400 and seed 2025. The [full PDF](figures/pde/plots/atlas.pdf) covers all three seeds and the additional Burgers experiments. The [interactive atlas](figures/pde/README.md) supports synchronized playback, alternate checkpoints and case selection.
 
 [All 100 test cases](figures/pde/plots/all_cases.png) · [Test scores](figures/pde/data/metrics.csv) · [Training controls and ablations](docs/controlled-pdes.md#additional-burgers-experiments)
 
@@ -126,7 +143,7 @@ Does the trade-off change with anatomy or backbone? The supplement compares thre
 
 [![Changes in V-MAE, residual reduction and distributional status across eleven settings from the supplement](figures/gallery/exports/transfer.png)](docs/gallery.md)
 
-[View the original flow comparisons](docs/gallery.md) · [Training time](docs/gallery.md#training-time) · [Controller sensitivity](docs/gallery.md#controller-sensitivity) · [Redraw the plots](figures/gallery/README.md)
+[Vascular anatomy](docs/gallery.md#vascular-anatomy) · [Five backbones](docs/gallery.md#additional-backbones) · [Steady flows](docs/gallery.md#steady-flows) · [Training time](docs/gallery.md#training-time) · [Controller sensitivity](docs/gallery.md#controller-sensitivity) · [Redraw the plots](figures/gallery/README.md)
 
 ## Reproduce a run
 
