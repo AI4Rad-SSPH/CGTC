@@ -14,7 +14,7 @@ python figures/gallery/source/front.py --animate
 
 The cover layers the Burgers reference profiles at time indices 0, 4, 9, 15, 23, 33, 46 and 63 for case 400 and seed 2025. The angle and spacing are illustrative. The quantitative animation uses all 64 frames on fixed axes. It uses the stored fields from the same case and the original MAEs at epoch 100. Bands span the gap between reference and prediction.
 
-The homepage uses the ×0.01 physics loss multiplier for PCGrad from the strength sweep and the default settings for the other seven methods. The [four-panel comparison](exports/wave.gif) in the controlled PDE analysis includes the separate PCGrad strength sweep. The same command renders both layouts, static alternatives for reduced motion and the [acceptance banner](exports/accepted.png).
+The homepage shows eight methods at their default settings. The [four-panel comparison](exports/wave.gif) in the controlled PDE analysis includes the separate PCGrad strength sweep. The same command renders both layouts, static alternatives for reduced motion and the [acceptance banner](exports/accepted.png).
 
 The renderer also writes the five warm tables and two cold tables to `docs/matched.md` using [matched.csv](data/matched.csv). Each mean and sample standard deviation uses three seeds. The overview plots the change within each seed, then averages those changes. Its two axes have different scales.
 
