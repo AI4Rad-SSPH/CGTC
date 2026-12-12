@@ -1,5 +1,14 @@
 ![CGTC · Constraint-Guided Training Control · AAAI 2027](figures/gallery/exports/cover.png)
 
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce) and (max-width: 660px)" srcset="figures/gallery/exports/wave_mobile.png">
+    <source media="(prefers-reduced-motion: reduce)" srcset="figures/gallery/exports/wave.png">
+    <source media="(max-width: 660px)" srcset="figures/gallery/exports/wave_mobile.gif">
+    <img width="100%" src="figures/gallery/exports/wave.gif" alt="Burgers case 400 over physical time. The reference wave is compared with supervised training, PCGrad at two physics loss scales and CGTC.">
+  </picture>
+</p>
+
 <p align="center"><strong>Hierarchical Constraints and Feedback Cooling for Stabilizing Multi-Objective Co-Learning</strong></p>
 
 In vascular flow prediction, a network can reduce divergence simply by predicting nearly uniform velocities. We developed CGTC to introduce a physics loss while preserving the spatial variation learned from labeled data.
@@ -45,12 +54,7 @@ We generated 500 trajectories per equation and held out 100 for testing. Each tr
 
 CGTC reduced Lₚ⁹⁵ in all 12 paired runs. MAE fell in eight and rose by at most 2.34% in the other four. On Burgers, the physics weight ended 278 of 300 epochs at its lower bound. Disabling the conflict response improved both MAE and Lₚ⁹⁵ on this equation.
 
-<picture>
-  <source media="(max-width: 660px)" srcset="figures/gallery/exports/wave_mobile.png">
-  <img width="100%" src="figures/gallery/exports/wave.png" alt="Burgers reference and predicted profiles for supervised training, two PCGrad loss scales and CGTC.">
-</picture>
-
-*Burgers, case 400, seed 2025. PCGrad recovered most of the initial wave when we reduced the physics loss multiplier from 1 to 0.001. Each MAE covers the entire trajectory.*
+In the Burgers example at the top of the page, PCGrad recovered most of the wave when we reduced the physics loss multiplier from 1 to 0.001. The animation follows case 400 from seed 2025 through 64 time points. Each MAE covers the full trajectory.
 
 We report all 16 methods, standard deviations and cold starts in the [full tables](docs/matched.md). Additional experiments cover [PDE ablations and field maps](docs/controlled-pdes.md) and [other vascular segments, backbones and steady flows](docs/gallery.md).
 
