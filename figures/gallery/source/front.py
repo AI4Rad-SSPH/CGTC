@@ -37,6 +37,9 @@ TINTS = {
     LAKE: "#04665F",
     LILAC: "#694492",
     CORAL: "#9A3534",
+    MINT: "#38642D",
+    LEMON: "#88610D",
+    ROSE: "#8F3967",
 }
 REFERENCE = field(INDEX["references"]["burgers2025"], 400)
 
@@ -145,13 +148,26 @@ def cover():
     export(fig, PDE / "profiles.png")
 
 
-def examples():
-    choices = [
-        ("sup", {}, "Supervised", SKY),
-        ("pcgrad", {}, "PCGrad ×1", APRICOT),
-        ("pcgrad", {"auxiliary_loss_scale": 0.001}, "PCGrad ×0.001", LILAC),
-        ("cgtc", {}, "CGTC", LAKE),
-    ]
+def examples(eight=False):
+    """Use default settings in the eight-method comparison and a separate PCGrad sweep in the four panels."""
+    if eight:
+        choices = [
+            ("sup", {}, "Supervised", SKY),
+            ("fixed", {}, "Fixed PINN", APRICOT),
+            ("famo", {}, "FAMO", LAKE),
+            ("pcgrad", {}, "PCGrad", ROSE),
+            ("config", {}, "ConFIG", LILAC),
+            ("dcgd", {}, "DCGD", LEMON),
+            ("pid_lagrangian", {}, "PID Lagrangian", MINT),
+            ("cgtc", {}, "CGTC", CORAL),
+        ]
+    else:
+        choices = [
+            ("sup", {}, "Supervised", SKY),
+            ("pcgrad", {}, "PCGrad ×1", APRICOT),
+            ("pcgrad", {"auxiliary_loss_scale": 0.001}, "PCGrad ×0.001", LILAC),
+            ("cgtc", {}, "CGTC", LAKE),
+        ]
     for key, params, name, hue in choices:
         block_id = "P1" if params else "A1"
         (run,) = [
@@ -170,10 +186,13 @@ def examples():
         yield name, hue, u, record["cases"][0]
 
 
-def profiles(animate, compact=False):
+def profiles(animate, compact=False, eight=False):
     w, h, cols = (580, 748, 2) if compact else (1100, 395, 4)
+    if eight:
+        h += 306 * (4 // cols)
     fig, ax = canvas(w, h, 1.5)
-    stem = "wave_mobile" if compact else "wave"
+    stem = ("wave8" if eight else "wave") + ("_mobile" if compact else "")
+    entries = list(examples(eight))
     label(ax, 31, 36, "Burgers", 29, SERIF, weight="bold")
     label(ax, 146, 36, "/   CASE 400", 15, MONO, QUIET)
     clock = label(ax, w - 31, 36, "", 18, MONO, ha="right")
@@ -182,15 +201,16 @@ def profiles(animate, compact=False):
     for offset, kind in [(0, "Reference"), (158, "Prediction"), (321, "Error")]:
         x = start + offset
         if kind == "Error":
-            for k, hue in enumerate((SKY, APRICOT, LILAC, LAKE)):
-                block(ax, x + k * 7, top - 7, 7, 14, hue, alpha=0.75)
+            swatch = 28 / len(entries)
+            for k, (_, hue, _, _) in enumerate(entries):
+                block(ax, x + k * swatch, top - 7, swatch, 14, hue, alpha=0.75)
         else:
             rule(ax, x, top, x + 30, top, INK, 2.4, ls="--" if offset else "-")
         label(ax, x + 40, top, kind, 16)
     rule(ax, 30, top + 32, w - 30, top + 32)
     artists = []
     step = (w - 55) / cols
-    for i, (name, color, u, mae) in enumerate(examples()):
+    for i, (name, color, u, mae) in enumerate(entries):
         x = 56 + step * (i % cols)
         y = top + 98 + 306 * (i // cols)
         block(ax, x - 1, y - 46, 12, 17, color)
@@ -231,8 +251,9 @@ def profiles(animate, compact=False):
             b.set_ydata(zz)
             gap.set_verts([np.column_stack([np.r_[xx, xx[::-1]], np.r_[yy, zz[::-1]]])])
 
-    if compact:
-        rule(ax, 30, 410, w - 30, 410)
+    for k in range(len(entries) // cols - 1):
+        row_y = top + 331 + k * 306
+        rule(ax, 30, row_y, w - 30, row_y)
     if animate:
         frames = []
         for j in range(64):
@@ -252,6 +273,72 @@ def profiles(animate, compact=False):
         )
     draw(0)
     export(fig, OUT / (stem + ".png"))
+
+
+def acceptance():
+    """Typeset the announcement on the same paper and palette as the cover."""
+    fig, ax = canvas(1100, 186)
+    for k, c in enumerate(PALETTE):
+        block(ax, 466 + 21 * k, 25, 17, 5, c)
+    label(ax, 550, 64, "CGTC has been accepted to the", 23, SERIF, ha="center")
+    label(
+        ax,
+        550,
+        111,
+        "AAAI 2027 Main Technical Track!",
+        40,
+        SERIF,
+        weight="bold",
+        ha="center",
+    )
+    label(
+        ax,
+        550,
+        155,
+        "Thank you to everyone who contributed to this work.",
+        15,
+        SANS,
+        QUIET,
+        ha="center",
+    )
+    # Two small bursts, with different lengths and staggered confetti on each side.
+    for side in [0, 1]:
+        cx = 103 if not side else 997
+        cy = 91
+        for k, c in enumerate(PALETTE):
+            theta = (k + 0.38 + side * 0.18) * np.pi / 4
+            d = 26 + 8 * (k % 2)
+            outer = d + 13 + 6 * ((k + side) % 2)
+            rule(
+                ax,
+                cx + d * np.cos(theta),
+                cy + d * np.sin(theta),
+                cx + outer * np.cos(theta),
+                cy + outer * np.sin(theta),
+                c,
+                6,
+            )
+        theta = np.arange(8) * np.pi / 4
+        radius = np.tile([18, 5], 4)
+        ax.fill(
+            cx + radius * np.cos(theta),
+            cy + radius * np.sin(theta),
+            color=INK,
+            linewidth=0,
+        )
+        for k, (x, y) in enumerate(
+            [(38, 37), (152, 31), (177, 89), (64, 155), (154, 146), (36, 109)]
+        ):
+            xx = 1100 - x if side else x
+            ax.scatter(
+                xx,
+                y,
+                s=30 if k % 2 else 46,
+                marker="o" if k % 2 else "D",
+                color=PALETTE[(k * 3 + side + 1) % 8],
+                lw=0,
+            )
+    export(fig, OUT / "accepted.png")
 
 
 def paired_overview():
@@ -502,5 +589,7 @@ if __name__ == "__main__":
     matched_tables()
     paired_overview()
     cover()
+    acceptance()
     for mobile in [False, True]:
         profiles(args.animate, mobile)
+        profiles(args.animate, mobile, eight=True)

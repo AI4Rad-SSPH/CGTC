@@ -1,12 +1,14 @@
-# Supplementary flow experiments
+# Additional visualizations
 
-These experiments use the original paper’s training protocols. The [shared-initialization comparisons](matched.md) use a separate set of runs.
+The supplement covers three vascular segments, five additional backbones and three steady flows. The [four controlled PDEs](#controlled-pdes) come from the rebuttal experiments and use a shared supervised checkpoint for each equation and seed.
+
+[Vascular anatomy](#vascular-anatomy) · [Additional backbones](#additional-backbones) · [Steady flows](#steady-flows) · [Controlled PDEs](#controlled-pdes)
 
 ![CGTC versus supervision across vascular settings and additional backbones. Colors distinguish favorable and unfavorable changes.](../figures/gallery/exports/transfer.png)
 
 Each row compares CGTC with supervised training on the same backbone. Negative V-MAE changes and positive residual reductions indicate improvement. We assign the most frequent stability category across seeds using the paper’s joint JSD and M₀.₂ criterion.
 
-The [supplementary tables](../figures/gallery/data/supplement.csv) include results for all 12 methods.
+The [Aneumo tables](backbones.md) compare all 12 methods on seven backbones. The [supplementary data](../figures/gallery/data/supplement.csv) also cover the additional anatomies and steady flows.
 
 ## Vascular anatomy
 
@@ -67,6 +69,28 @@ Each entry below is a **selected-checkpoint estimate** from Table 11. Arrows run
 ![Couette normalized velocity and absolute errors across methods](../fig/supplement/couette.png)
 
 On Couette flow, JSD fell while V-MAE and Lₚ⁹⁵ both rose. The distributional status alone therefore gives an incomplete account of the prediction.
+
+## Controlled PDEs
+
+Each figure shows all 16 methods on the first held-out trajectory for its equation, case 400 with seed 2025. Every model trained for 100 epochs from the same supervised weights within that equation. The reference appears at the upper left. Each pair shows the predicted field on the left and absolute error on the right. Time runs vertically and space horizontally.
+
+The displayed MAE is for one trajectory. The [three-seed results and ablations](controlled-pdes.md) cover all 100 test trajectories per equation. These four datasets were generated for this study.
+
+### Advection
+
+![Advection predictions and absolute errors for all sixteen methods](../figures/pde/plots/advection.png)
+
+### Reaction–diffusion
+
+![Reaction–diffusion predictions and absolute errors for all sixteen methods](../figures/pde/plots/reaction_diffusion.png)
+
+### Burgers
+
+![Burgers predictions and absolute errors for all sixteen methods](../figures/pde/plots/burgers.png)
+
+### Allen–Cahn
+
+![Allen–Cahn predictions and absolute errors for all sixteen methods](../figures/pde/plots/allen_cahn.png)
 
 ## Training time
 

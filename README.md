@@ -1,66 +1,49 @@
 ![CGTC · Constraint-Guided Training Control · AAAI 2027](figures/gallery/exports/cover.png)
 
+<h1 align="center"><strong>Constraint-Guided Training Control:<br>Hierarchical Constraints and Feedback Cooling<br>for Stabilizing Multi-Objective Co-Learning</strong></h1>
+
 <p align="center">
   <picture>
-    <source media="(prefers-reduced-motion: reduce) and (max-width: 660px)" srcset="figures/gallery/exports/wave_mobile.png">
-    <source media="(prefers-reduced-motion: reduce)" srcset="figures/gallery/exports/wave.png">
-    <source media="(max-width: 660px)" srcset="figures/gallery/exports/wave_mobile.gif">
-    <img width="100%" src="figures/gallery/exports/wave.gif" alt="Burgers case 400 over physical time. The reference wave is compared with supervised training, PCGrad at two physics loss scales and CGTC.">
+    <source media="(prefers-reduced-motion: reduce) and (max-width: 660px)" srcset="figures/gallery/exports/wave8_mobile.png">
+    <source media="(prefers-reduced-motion: reduce)" srcset="figures/gallery/exports/wave8.png">
+    <source media="(max-width: 660px)" srcset="figures/gallery/exports/wave8_mobile.gif">
+    <img width="100%" src="figures/gallery/exports/wave8.gif" alt="Burgers case 400. Reference and predicted waves over time for Supervised, Fixed PINN, FAMO, PCGrad, ConFIG, DCGD, PID Lagrangian and CGTC.">
   </picture>
 </p>
 
-<p align="center"><strong>Hierarchical Constraints and Feedback Cooling for Stabilizing Multi-Objective Co-Learning</strong></p>
+*Eight methods start from the same DGCNN checkpoint and train for 100 more epochs. The animation follows the wave through 64 time points. Each MAE covers the entire trajectory for case 400, seed 2025.*
 
-In vascular flow prediction, a network can reduce divergence simply by predicting nearly uniform velocities. We developed CGTC to introduce a physics loss while preserving the spatial variation learned from labeled data.
+## Method
 
-Starting from a supervised checkpoint, CGTC limits how strongly the physics gradient can oppose the supervised gradient. It then caps the norm of the corrected physics gradient. A PID controller adjusts the physics weight between epochs. Strong conflict reduces the weight and pauses PID updates while training continues.
+A constant velocity field has zero divergence, yet it can erase the flow patterns in the labeled data.<br>
+Starting from supervised weights, CGTC limits both the opposing component and the norm of the physics gradient.<br>
+A PID controller adjusts the physics weight each epoch. Severe conflict lowers the weight and pauses PID updates.
 
-![CGTC training procedure and the geometric effect of the gradient constraint](fig/method.png)
+![CGTC training procedure, gradient projection, magnitude constraint and feedback controller](fig/method.png)
 
-The [controller](docs/controller.md) acts before AdamW applies momentum and adaptive scaling, so the actual update can differ from the constrained gradient.
+## Training diagnostics
 
-## Results
+The DGCNN trace shows what happens when the two objectives pull in opposite directions.<br>
+**a.** The gradient cosine stays negative for much of Stage 2 as CGTC limits the physics contribution.<br>
+**b.** The raw physics loss remains large even when its weighted contribution falls below the supervised error.<br>
+**c.** The bars distinguish how often gradients conflict from how often the controller intervenes.<br>
+**d.** The lower left identifies predictions with both low velocity error and a speed distribution close to the reference.
 
-We selected one supervised DGCNN checkpoint per task and seed by validation MAE. All 16 methods trained for another 100 epochs from the same weights with fresh optimizer and method states. The supervised baseline continued training on labels alone. Values are test means over three seeds.
+![Original DGCNN diagnostics with the gradient cosine, physics scale, loss traces, intervention rates and V-MAE versus JSD](fig/diagnostics.png)
 
-### Aneumo
+## Flow prediction on Aneumo
 
-| Method | V-MAE | Lₚ⁹⁵ | JSD |
-|:---|---:|---:|---:|
-| Supervised | 0.0676 | 547.34 | 0.0118 |
-| Fixed PINN | 0.0960 | 90.31 | 0.0729 |
-| PCGrad | 0.1282 | 1.82 | 0.1898 |
-| PID Lagrangian | 0.0824 | 178.80 | 0.0355 |
-| **CGTC** | 0.0756 | 254.79 | 0.0234 |
+In the original five-seed DGCNN comparison, CGTC reduced the 95th percentile of absolute divergence from **560.37 to 229.67**. The cost was an increase in V-MAE from **0.0611 to 0.0732**. The figure shows predicted speed and pointwise error for PointNet++ and DGCNN.
 
-Compared with supervised continuation, CGTC reduced the 95th percentile of absolute divergence by 53.4% while velocity MAE rose by 11.9%. We averaged the relative changes across the three seeds. Fixed PINN and PCGrad achieved lower divergence at the cost of higher V-MAE and JSD.
+![Full Aneumo comparison of reference flow, speed predictions and absolute errors across methods on PointNet++ and DGCNN](fig/comparison.png)
 
-V-MAE measures normalized velocity error. JSD compares the predicted and reference speed distributions. We used the labeled velocity range of each case for normalization, including at test time.
-
-![Predicted speed and pointwise error on Aneumo for PointNet++ and DGCNN](fig/comparison.png)
-
-*The figure is from the original paper, where methods used different initializations. The table above reports the shared-initialization experiment.*
-
-### Controlled PDEs
-
-We generated 500 trajectories per equation and held out 100 for testing. Each trajectory contains 4,096 labeled points on a 64 × 64 grid. MAE measures error in the normalized field. We compute Lₚ⁹⁵ from the absolute equation residual in the original units. Arrows show the change from supervised continuation to CGTC.
-
-| Equation | MAE | Lₚ⁹⁵ |
-|:---|---:|---:|
-| Advection | 0.0474 → 0.0445 | 3.2366 → 2.5301 |
-| Reaction–diffusion | 0.0265 → 0.0269 | 1.3013 → 0.9882 |
-| Burgers | 0.0280 → 0.0273 | 3.0488 → 2.0695 |
-| Allen–Cahn | 0.0252 → 0.0225 | 1.1390 → 0.8443 |
-
-CGTC reduced Lₚ⁹⁵ in all 12 paired runs. MAE fell in eight and rose by at most 2.34% in the other four. On Burgers, the physics weight ended 278 of 300 epochs at its lower bound. Disabling the conflict response improved both MAE and Lₚ⁹⁵ on this equation.
-
-In the Burgers example at the top of the page, PCGrad recovered most of the wave when we reduced the physics loss multiplier from 1 to 0.001. The animation follows case 400 from seed 2025 through 64 time points. Each MAE covers the full trajectory.
-
-We report all 16 methods, standard deviations and cold starts in the [full tables](docs/matched.md). Additional experiments cover [PDE ablations and field maps](docs/controlled-pdes.md) and [other vascular segments, backbones and steady flows](docs/gallery.md).
+<p align="center">
+  <a href="docs/gallery.md"><strong>More visualizations</strong></a> &nbsp; · &nbsp; <a href="docs/backbones.md"><strong>Results by backbone</strong></a>
+</p>
 
 ## Quick start
 
-Run the PyTorch example from the repository root with Python 3.10 or later. It generates its own advection data and runs on CPU.
+Run these commands from the repository root with Python 3.10 or later. The CPU demo generates a small advection problem and trains CGTC on it.
 
 ```bash
 python -m venv .venv
@@ -69,15 +52,58 @@ python -m pip install -r requirements.txt
 python -m CGTC.demo
 ```
 
-To compare CGTC with supervised continuation on Burgers, generate the data once and train a shared anchor. Full runs use batches of eight cases and 4,096 points per case. We recommend a CUDA GPU.
+### Prepare data
+
+Generate and validate the four controlled PDE datasets. Each equation has 400 development trajectories and 100 test trajectories, with 4,096 labeled points per trajectory.
 
 ```bash
 python -m CGTC.pde.build_dataset --output data/pde
+python -m CGTC.pde.validate_dataset data/pde
+```
+
+For Aneumo, supply your own de-identified point clouds in `data/dataset/aneumo/train/` and `data/dataset/aneumo/test/`. Use numeric `.txt` filenames with at least 4,097 numeric rows in `x y z p u v w` order. The [Aneumo protocol](docs/experiments.md#aneumo) explains sampling and the use of labeled per-case ranges at test time.
+
+### Train
+
+Train one supervised anchor for each task and seed. The warm runs share its selected weights and reset the optimizer, scheduler and method state. We recommend a CUDA GPU for full DGCNN runs.
+
+```bash
 python -m CGTC.run --task burgers --seed 2025 --stage anchor
 python -m CGTC.run --task burgers --seed 2025 --stage warm --method sup
 python -m CGTC.run --task burgers --seed 2025 --stage warm --method cgtc
 ```
 
-The public runner stops anchor training at 250 epochs. Four reported anchors needed longer to meet the validation stopping rule. The [reproduction guide](docs/experiments.md) describes those runs, the data splits and the commands for the full comparison.
+The optional cold start uses random weights and matches the anchor duration plus 100 epochs.
 
-To compare individual predictions offline, open `figures/pde/index.html` in a browser.
+```bash
+python -m CGTC.run --task burgers --seed 2025 --stage cold --method cgtc
+```
+
+The anchor must meet the validation stopping rule after at least 50 epochs. The public runner stops at 250 epochs. Four reported anchors needed longer. See the [reproduction guide](docs/experiments.md) for those runs and the [controller guide](docs/controller.md) for the update rules.
+
+### Test
+
+Each warm or cold run saves `common.pt` and records the checkpoint in `selection.json` before evaluating the held-out test set. The anchor uses validation data only for selection. Read the test metrics from the completed run.
+
+```bash
+python -m json.tool runs/burgers/seed2025/warm/cgtc/summary.json
+```
+
+Use `test.u_mae` for a scalar PDE, `test.v_mae` for Aneumo and `test.physics_p95` for the residual percentile. To check the implementation locally, run `python -m pytest -q`.
+
+## Citation
+
+Provisional BibTeX entry, pending the official proceedings record.
+
+```bibtex
+@inproceedings{zeng2027cgtc,
+  title     = {Constraint-Guided Training Control: Hierarchical Constraints and
+               Feedback Cooling for Stabilizing Multi-Objective Co-Learning},
+  author    = {Zeng, Yao and Li, Zhuo and Wang, Mengfei and Sun, Qiang and
+               Du, Shangbo and Zhang, Ruipeng and Li, Yuehua},
+  booktitle = {Proceedings of the AAAI Conference on Artificial Intelligence},
+  year      = {2027}
+}
+```
+
+![CGTC has been accepted to the AAAI 2027 Main Technical Track!](figures/gallery/exports/accepted.png)
