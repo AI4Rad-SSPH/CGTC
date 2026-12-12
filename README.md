@@ -65,6 +65,8 @@ For Aneumo, supply your own de-identified point clouds in `data/dataset/aneumo/t
 
 ### Train
 
+This repository provides code and evaluation results. Model weights are private. Keep all checkpoints and exported models local.
+
 Train one supervised anchor for each task and seed. The warm runs share its selected weights and reset the optimizer, scheduler and method state. We recommend a CUDA GPU for full DGCNN runs.
 
 ```bash
