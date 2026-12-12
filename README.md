@@ -93,17 +93,6 @@ Use `test.u_mae` for a scalar PDE, `test.v_mae` for Aneumo and `test.physics_p95
 
 ## Citation
 
-Provisional BibTeX entry, pending the official proceedings record.
-
-```bibtex
-@inproceedings{zeng2027cgtc,
-  title     = {Constraint-Guided Training Control: Hierarchical Constraints and
-               Feedback Cooling for Stabilizing Multi-Objective Co-Learning},
-  author    = {Zeng, Yao and Li, Zhuo and Wang, Mengfei and Sun, Qiang and
-               Du, Shangbo and Zhang, Ruipeng and Li, Yuehua},
-  booktitle = {Proceedings of the AAAI Conference on Artificial Intelligence},
-  year      = {2027}
-}
-```
+bib coming soon！
 
 ![CGTC has been accepted to the AAAI 2027 Main Technical Track!](figures/gallery/exports/accepted.png)
