@@ -7,11 +7,11 @@
     <source media="(prefers-reduced-motion: reduce) and (max-width: 660px)" srcset="figures/gallery/exports/wave8_mobile.png">
     <source media="(prefers-reduced-motion: reduce)" srcset="figures/gallery/exports/wave8.png">
     <source media="(max-width: 660px)" srcset="figures/gallery/exports/wave8_mobile.gif">
-    <img width="100%" src="figures/gallery/exports/wave8.gif" alt="Burgers case 400. Reference and predicted waves over time for Supervised, Fixed PINN, FAMO, PCGrad, ConFIG, DCGD, PID Lagrangian and CGTC.">
+    <img width="100%" src="figures/gallery/exports/wave8.gif" alt="Burgers case 400. Reference and predicted waves over time for Supervised, Fixed PINN, FAMO, PCGrad ×0.01, ConFIG, DCGD, PID Lagrangian and CGTC.">
   </picture>
 </p>
 
-*Eight methods start from the same DGCNN checkpoint and train for 100 more epochs. The animation follows the wave through 64 time points. Each MAE covers the entire trajectory for case 400, seed 2025.*
+*Eight methods start from the same DGCNN checkpoint and train for 100 more epochs. PCGrad uses a physics loss multiplier of ×0.01 from the strength sweep. Each MAE covers all 64 time points of case 400, seed 2025.*
 
 ## Method
 

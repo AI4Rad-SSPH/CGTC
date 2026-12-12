@@ -149,13 +149,13 @@ def cover():
 
 
 def examples(eight=False):
-    """Use default settings in the eight-method comparison and a separate PCGrad sweep in the four panels."""
+    """Show PCGrad at ×0.01 on the homepage and compare ×1 with ×0.001 in the four panels."""
     if eight:
         choices = [
             ("sup", {}, "Supervised", SKY),
             ("fixed", {}, "Fixed PINN", APRICOT),
             ("famo", {}, "FAMO", LAKE),
-            ("pcgrad", {}, "PCGrad", ROSE),
+            ("pcgrad", {"auxiliary_loss_scale": 0.01}, "PCGrad ×0.01", ROSE),
             ("config", {}, "ConFIG", LILAC),
             ("dcgd", {}, "DCGD", LEMON),
             ("pid_lagrangian", {}, "PID Lagrangian", MINT),

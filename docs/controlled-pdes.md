@@ -59,10 +59,11 @@ The middle two panels hold the PCGrad rule fixed and change the multiplier appli
 |:---|---:|---:|---:|---:|---:|
 | Supervised | 0.0372 | 0.0230 | 0.0238 | 0.0280 | 3.0488 |
 | PCGrad ×1 | 0.1144 | 0.0565 | 0.0525 | 0.0745 | 0.5979 |
+| PCGrad ×0.01 | 0.0330 | 0.0318 | 0.0370 | 0.0340 | 1.3875 |
 | PCGrad ×0.001 | 0.0355 | 0.0260 | 0.0256 | 0.0290 | 1.5234 |
 | **CGTC** | **0.0380** | **0.0223** | **0.0215** | **0.0273** | **2.0695** |
 
-The default comparison uses ×1. The ×0.001 run comes from a separate strength sweep that scaled the physics loss before computing task gradients. The public training command uses the default setting.
+The main tables and public training command use ×1. The homepage animation uses ×0.01, which gives an MAE of 0.0275 on case 400 with seed 2025. Both ×0.01 and ×0.001 come from a separate sweep that scaled the physics loss before computing task gradients. The table reports averages over the full test set.
 
 ## Field maps
 
