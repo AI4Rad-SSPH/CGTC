@@ -32,19 +32,11 @@ from matplotlib.gridspec import GridSpec
 import pandas as pd
 import yaml
 
-_THIS_DIR = Path(__file__).resolve()
-_CODE_ROOT = _THIS_DIR.parents[1]
-_REPO_ROOT = _THIS_DIR.parents[2]
-for _p in (str(_CODE_ROOT), str(_REPO_ROOT)):
-    if _p not in sys.path:
-        sys.path.insert(0, _p)
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-try:  # pragma: no cover - expected path when package installed
-    from Rotate.data.dataset import pointdata, build_out_csv_from_dir, norm_data
-    from Rotate.models.backbone import build_backbone
-except ModuleNotFoundError:  # pragma: no cover - fallback for direct execution
-    from data.dataset import pointdata, build_out_csv_from_dir, norm_data
-    from models.backbone import build_backbone
+from CGTC.data.dataset import pointdata, build_out_csv_from_dir, norm_data
+from CGTC.models.backbone import build_backbone
 
 
 def _dict_to_ns(payload):
@@ -698,7 +690,7 @@ def main(argv: Optional[List[str]] = None) -> None:
     hist_dir = args.hist_dir
 
     for ckpt_path in ckpt_paths:
-        state = torch.load(ckpt_path, map_location=device)
+        state = torch.load(ckpt_path, map_location=device, weights_only=True)
         if isinstance(state, dict) and "state_dict" in state:
             state = state["state_dict"]
         model.load_state_dict(state, strict=False)

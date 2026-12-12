@@ -2,7 +2,7 @@
 """
 bash
 python CGTC/test.py \
-  --root /path/to/project \
+  --root . \
   --case ICA_ste \
   --tag demo \
   --device cuda:0 \
@@ -14,40 +14,33 @@ python CGTC/test.py \
 from __future__ import annotations
 
 import argparse
+import inspect
 import pickle
 import re
-import inspect
-from types import SimpleNamespace as NS
 from pathlib import Path
-from typing import Optional, Dict, Tuple, Any, List, Sequence
+from types import SimpleNamespace as NS
+from typing import Any, Dict, List, Optional, Tuple
 
+import matplotlib
 import numpy as np
 import torch
 import torch.nn as nn
 
-import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib import colors
 from matplotlib.gridspec import GridSpec
 
-# ===== internal dependencies =====
-try:  # pragma: no cover
-    from Rotate.models.backbone import build_backbone
-except ModuleNotFoundError:  # pragma: no cover
-    from models.backbone import build_backbone
+if __package__ in (None, ""):
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from training.schedules import base_lambda_cont as _sched_base_lc
-from training.schedules import current_alpha as _sched_alpha
-from training.utils import ensure_dir
-
-# Physics evaluation location compatibility
-try:
-    from eval.eval_physics import compute_physics_on_dataset
-except Exception:
-    from eval_physics import compute_physics_on_dataset
-
-from data.dataset import pointdata, norm_data, build_out_csv_from_dir
+from CGTC.data.dataset import build_out_csv_from_dir, norm_data, pointdata
+from CGTC.eval.eval_physics import compute_physics_on_dataset
+from CGTC.models.backbone import build_backbone
+from CGTC.training.schedules import base_lambda_cont as _sched_base_lc
+from CGTC.training.schedules import current_alpha as _sched_alpha
+from CGTC.training.utils import ensure_dir
 
 
 # ----------------- small utils: Namespace <-> dict -----------------
@@ -398,21 +391,8 @@ def forward_backbone_to_b4n(backbone, x_b3n: torch.Tensor) -> torch.Tensor:
 
 # ----------------- PINN class import and safe construction -----------------
 def import_pinn_class():
-    try:
-        from Rotate.models.pinn import SteadyIncompressiblePINN
-        return SteadyIncompressiblePINN
-    except Exception:
-        pass
-    try:
-        from models.pinn import SteadyIncompressiblePINN
-        return SteadyIncompressiblePINN
-    except Exception:
-        pass
-    try:
-        from CGTC.models.pinn import SteadyIncompressiblePINN  # type: ignore
-        return SteadyIncompressiblePINN
-    except Exception as e:
-        raise ImportError("Cannot import SteadyIncompressiblePINN from known paths.") from e
+    from CGTC.models.pinn import SteadyIncompressiblePINN
+    return SteadyIncompressiblePINN
 
 
 def build_pinn_for_eval(
@@ -785,7 +765,7 @@ def main():
     print(f"[INFO] {model_param_count(model)}")
 
     # Load state_dict (compatible with DataParallel checkpoints)
-    sd = torch.load(ckpt_path, map_location="cpu")
+    sd = torch.load(ckpt_path, map_location="cpu", weights_only=True)
     if isinstance(sd, dict) and "state_dict" in sd:
         sd = sd["state_dict"]
     sd = strip_module_prefix(sd)

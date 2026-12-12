@@ -2,7 +2,7 @@
 """
 python CGTC/train.py \
   --cfg CGTC/configs/default.yaml \
-  --root /path/to/project \
+  --root . \
   --case ICA_ste \
   --tag demo \
   --device cuda:0 \
@@ -24,11 +24,15 @@ from typing import Any
 
 from torch.utils.data import DataLoader
 
-from models.backbone import build_backbone
+if __package__ in (None, ""):
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from training.trainer import Trainer
-from training.utils import ensure_dir, plot_training_curves
-from data.dataset import pointdata, norm_data, build_out_csv_from_dir
+from CGTC.models.backbone import build_backbone
+
+from CGTC.training.trainer import Trainer
+from CGTC.training.utils import ensure_dir, plot_training_curves
+from CGTC.data.dataset import pointdata, norm_data, build_out_csv_from_dir
 
 
 DEFAULT_CFG_PATH = Path(__file__).resolve().parent / "configs" / "default.yaml"

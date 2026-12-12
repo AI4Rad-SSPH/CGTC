@@ -1,8 +1,10 @@
 # -*- coding: utf-8 -*-
 from __future__ import annotations
-from typing import Tuple, Optional
+
+from typing import Optional, Tuple
+
 import torch
-import torch.nn as nn
+
 
 def make_scaler(enabled: bool, device: torch.device):
     return torch.cuda.amp.GradScaler(enabled=enabled and (device.type == "cuda"))

@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 from __future__ import annotations
-from typing import Optional, Tuple
+
 import torch
-import torch.nn as nn
+
 
 @torch.no_grad()
 def compute_region_metrics(pred: torch.Tensor, labels: torch.Tensor, d: torch.Tensor,

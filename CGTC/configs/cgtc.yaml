@@ -1,0 +1,36 @@
+control:
+  start_epoch: 1
+  ramp_epochs: 40
+  target: 0.18
+  lambda_init: 0.001
+  lambda_min: 0.0001
+  lambda_max: 0.04
+  kp: 0.06
+  ki: 0.003
+  kd: 0.015
+  max_delta_log: 0.08
+  ema_alpha: 0.30
+  integral_min: -5.0
+  integral_max: 5.0
+  update_every: 1
+  eps: 1.0e-12
+guard:
+  enabled: true
+  gradient_mode: safety_projection
+  degradation_budget: 0.10
+  cos_freeze: -0.35
+  cos_scale: -0.05
+  scale_min: 0.30
+  ratio_max: 4.0
+  eps: 1.0e-12
+cgtc:
+  enabled: true
+  conflict_cos: -0.10
+  severe_cos: -0.35
+  ratio_high: 4.0
+  margin_min: -0.05
+  ema_alpha: 0.30
+  pid_scale_min: 0.20
+  pid_scale_max: 1.0
+  lambda_backoff: 0.70
+  freeze_epochs: 3

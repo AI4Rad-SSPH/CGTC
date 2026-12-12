@@ -3,7 +3,7 @@
 """
 python CGTC/train.py \
   --cfg CGTC/configs/default.yaml \
-  --root /path/to/project \
+  --root . \
   --case C1 \
   --tag demo \
   --device cuda:0 \
@@ -29,55 +29,11 @@ import torch
 import torch.nn as nn
 from tqdm import tqdm
 
-try:  
-    from CGTC.models.pinn import SteadyIncompressiblePINN
-    from CGTC.training.losses import (
-        make_scaler,
-        make_point_weights,
-        compute_weighted_losses,
-        losses_per_channel,
-    )
-    from CGTC.training.schedules import (
-        base_lambda_cont,
-        current_alpha,
-        teacher_consis_weight,
-    )
-    from CGTC.training.utils import ensure_dir, save_state, symlink_or_copy
-    from CGTC.eval.metrics import compute_region_metrics
-except Exception:
-    try:  
-        from CGTC.models.pinn import SteadyIncompressiblePINN
-        from CGTC.training.losses import (
-            make_scaler,
-            make_point_weights,
-            compute_weighted_losses,
-            losses_per_channel,
-        )
-        from CGTC.training.schedules import (
-            base_lambda_cont,
-            current_alpha,
-            teacher_consis_weight,
-        )
-        from CGTC.training.utils import ensure_dir, save_state, symlink_or_copy
-        from CGTC.eval.metrics import compute_region_metrics
-    except Exception:
-        from models.pinn import SteadyIncompressiblePINN
-        from training.losses import (
-            make_scaler,
-            make_point_weights,
-            compute_weighted_losses,
-            losses_per_channel,
-        )
-        from training.schedules import (
-            base_lambda_cont,
-            current_alpha,
-            teacher_consis_weight,
-        )
-        from training.utils import ensure_dir, save_state, symlink_or_copy
-        try:
-            from eval.metrics import compute_region_metrics
-        except Exception:
-            from training.metrics import compute_region_metrics
+from ..models.pinn import SteadyIncompressiblePINN
+from .losses import make_scaler, make_point_weights, compute_weighted_losses, losses_per_channel
+from .schedules import base_lambda_cont, current_alpha, teacher_consis_weight
+from .utils import ensure_dir, save_state, symlink_or_copy
+from .metrics import compute_region_metrics
 
 
 # ----------------- small helpers -----------------
@@ -146,7 +102,7 @@ class Trainer:
         if self.best_warm_state is not None:
             return self.best_warm_state
         if (self.best_warm_path is not None) and self.best_warm_path.exists():
-            return torch.load(self.best_warm_path, map_location="cpu")
+            return torch.load(self.best_warm_path, map_location="cpu", weights_only=True)
         return None
 
     def _refresh_teacher_ref(self, state_dict: Optional[dict[str, torch.Tensor]] = None):

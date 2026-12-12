@@ -1,14 +1,16 @@
 # -*- coding: utf-8 -*-
 # CGTC/eval/posthoc_runner.py
 from __future__ import annotations
+
 from pathlib import Path
-from typing import Optional, Tuple, Dict, Any
+from typing import Any, Dict, Optional, Tuple
 
-import torch
 import pandas as pd
+import torch
 
-from eval.eval_physics import compute_physics_on_dataset
-from training.losses import compute_weighted_losses, make_point_weights
+from ..training.losses import compute_weighted_losses
+from .eval_physics import compute_physics_on_dataset
+
 
 @torch.no_grad()
 def _forward_to_b4n_maybe_adapter(model, x_b3n: torch.Tensor) -> torch.Tensor:
@@ -81,7 +83,7 @@ def run_posthoc(
       - physics_stats.csv / div_hist.png / mom_hist.png (if dataset_for_phys is provided)
     """
     # 1) Load weights and move to device
-    sd = torch.load(weight_path, map_location="cpu")
+    sd = torch.load(weight_path, map_location="cpu", weights_only=True)
     if isinstance(sd, dict) and "state_dict" in sd:
         sd = sd["state_dict"]
     model.load_state_dict(sd, strict=False)

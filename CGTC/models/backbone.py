@@ -2,8 +2,8 @@
 import torch
 import torch.nn as nn
 from typing import Optional, Dict
-from models.pointnet2pp import PointNet2Regressor as _PN2Reg
-from models.pointTransformer import PointTransformerRegressor as _PTReg
+from .pointnet2pp import PointNet2Regressor as _PN2Reg
+from .pointTransformer import PointTransformerRegressor as _PTReg
 
 __all__ = ["PointNet2Adapter", "PointTransformerAdapter", "build_backbone"]
 
@@ -77,7 +77,7 @@ class PointTransformerAdapter(nn.Module):
             raise ImportError(
                 "PointTransformerRegressor is not available. "
                 "Please ensure `pointTransformer.py` is in "
-                "Rotate.models or models and defines PointTransformerRegressor."
+                "CGTC.models and defines PointTransformerRegressor."
             )
         self.net = _PTReg(**kwargs)
 

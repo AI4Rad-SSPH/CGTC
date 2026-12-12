@@ -9,7 +9,7 @@ from typing import Dict, Any, Optional
 
 import torch
 import torch.nn as nn
-from models.pinn import SteadyIncompressiblePINN
+from .pinn import SteadyIncompressiblePINN
 
 __all__ = ["PINNAdapter", "build_pinn"]
 

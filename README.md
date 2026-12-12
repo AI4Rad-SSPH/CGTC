@@ -1,173 +1,121 @@
-# Constraint-Guided Training Control: Hierarchical Constraints and Feedback Cooling for Stabilizing Multi-Objective Co-Learning
+<p align="center">
+  <img src="fig/header.png" width="100%" alt="CGTC · Constraint-Guided Training Control · AAAI 2027. A simulated Burgers field is shown on the right.">
+</p>
 
-Physics-informed learning can improve data efficiency and physical consistency, but in supervised PINN-style training, the physics residual often introduces stiff gradients that distort optimization and drive models toward trivial low-velocity solutions on complex geometries.
-Existing multi-objective approaches mainly perform \textit{passive balancing}---via ratio reweighting or local gradient conflict mitigation---which reduces step-wise interference but fails to explicitly constrain the long-horizon influence of auxiliary objectives.
-In this paper, we propose \textit{Constraint-Guided Training Control (CGTC)}, a lightweight training-time control strategy for multi-objective physics-regularized learning.
-Under a supervision-first instantiation, CGTC establishes an auto-calibrated supervision-centered trust region by bounding auxiliary-to-supervised gradient ratios, and deploys closed-loop feedback actions when supervised progress stalls under persistent conflict.
-The framework is plug-and-play and compatible with existing weighting or gradient-modification methods.
-Evaluated on vascular hemodynamics point-cloud regression across diverse anatomies, lesions, and scanner vendors, CGTC effectively prevents flow-field collapse and improves tail-sensitive physics consistency while preserving supervised accuracy.
-Crucially, it remains stable under fixed hyperparameters across backbones, noise levels, sparsity, and OOD shifts.
+<p align="center">
+  <strong>Hierarchical Constraints and Feedback Cooling for Stabilizing Multi-Objective Co-Learning</strong>
+</p>
 
-## Overview
+<p align="center">
+  <a href="#quick-start">Quick start</a> &nbsp;·&nbsp;
+  <a href="#method">Method</a> &nbsp;·&nbsp;
+  <a href="#results">Results</a> &nbsp;·&nbsp;
+  <a href="docs/experiments.md">Reproduction guide</a> &nbsp;·&nbsp;
+  <a href="CGTC/configs/cgtc.yaml">Controller settings</a>
+</p>
 
-This repository implements a training/evaluation pipeline for point cloud flow field reconstruction: using supervised loss as the primary objective, augmented with continuity and momentum residuals (PINN) constraints, and providing stable training mechanisms including teacher EMA, hierarchical guards, cooling, and multi-objective gradient solvers.
+**How much physics can a supervised model safely absorb?** A flow predictor can make its divergence small by predicting an almost constant velocity field. The residual improves while the model loses the flow pattern it was trained to recover.
 
-![Method Overview](fig/first.png)
+CGTC gives supervised prediction priority. It limits the direction and magnitude of the physics gradient at each step, then adjusts its weight using residual and conflict feedback. This lets us measure what a reduction in the physics residual costs in prediction error.
+
+## Quick start
+
+Run these commands from the repository root with Python 3.10 or newer. The CPU demo generates two advection trajectories locally. No external dataset, checkpoint or account is needed.
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m CGTC.demo
+```
+
+The demo takes one supervised step and three controlled steps with a small DGCNN. It uses all **4,096** labels on one trajectory and measures feedback on the other. Look for the gradient cosine, physics coefficient and controller action in the output. The demo tests the update rule, not convergence.
+
+| Start here | What you can do |
+|:---|:---|
+| [Run a matched comparison](docs/experiments.md#matched-comparisons) | Train a shared anchor, then compare warm and cold starts. |
+| [Generate the four PDEs](docs/experiments.md#controlled-pdes) | Build and validate 2,000 independent cases with 8,192,000 labeled points. |
+| [Use local flow data](docs/experiments.md#aneumo) | Check the input format, case splits and normalization protocol. |
+| [Compare 16 training methods](docs/methods.md) | Inspect the update rules, reference implementations and task-specific settings. |
 
 ## Method
 
-![CGTC Framework](fig/method.png)
+![CGTC training loop and the projection of a proposed physics gradient into the permitted region](fig/method.png)
+
+1. **Establish a supervised reference.** For each task and seed, select one checkpoint by validation error. Warm-start methods share its weights and reset all optimizer, scheduler and method state.
+2. **Control the gradient.** The [gradient guard](CGTC/core/guard.py) projects a conflicting physics contribution to the permitted boundary and caps its norm relative to supervision.
+3. **Respond to conflict.** A [log-domain PID controller](CGTC/core/pid.py) tracks a residual target. The [feedback loop](CGTC/core/control.py) can damp the next adjustment or reduce the coefficient and pause updates.
+
+The budget applies to the gradient before the optimizer step. It does not bound test MAE or guarantee stability over an entire training trajectory.
+
+<details>
+<summary><b>Why residuals alone can be misleading</b></summary>
+
+![A nearly constant predicted field can lose the structure of the ground-truth flow](fig/first.png)
+
+</details>
 
 ## Results
 
-### Error Visualization
-![Error Visualization](fig/errovisual.png)
+The tables below report **three-seed means from the paper** under matched DGCNN training budgets. The two tasks use different residuals and units. Compare values within each benchmark.
 
-### Analysis
-![Analysis Results](fig/analysis.jpg)
+### Aneumo · vascular flow prediction
 
-## Features
+All warm starts use the same supervised checkpoint per seed and train for 100 more epochs. V-MAE measures velocity error, Lₚ⁹⁵ is the 95th percentile of absolute physical divergence, and JSD measures the discrepancy between speed distributions. Lower is better for each metric.
 
-- **Supervised Learning Backbone**: PointNet++ / PointTransformer for regressing `p,u,v,w` on point clouds.
-- **Physics Constraints (PINN)**: Continuity and momentum residuals based on kNN + least-squares gradient estimation.
-- **Training Stabilization Mechanisms**:
-  - Gradient/loss ratio guards (switchable, with auto-threshold support).
-  - Cooling windows and guard-backoff.
-  - Teacher EMA + consistency loss.
-  - Multi-objective gradient solving (sum / PCGrad / CAGrad).
-- **Robustness & OOD Perturbations**: Independent configuration for train/validation/test sampling, noise, occlusion, scaling, and rotation.
-- **Evaluation & Visualization**:
-  - `test.py`: Generate prediction/error visualizations and physics statistics.
-  - `eval/eval_physics.py`: Batch physics statistics with optional histograms.
-  - `eval/posthoc_runner.py`: Post-hoc supervised + physics evaluation for specified weights.
+| Method | Warm V-MAE | Warm Lₚ⁹⁵ | Warm JSD | Cold V-MAE | Cold Lₚ⁹⁵ | Cold JSD |
+|:---|---:|---:|---:|---:|---:|---:|
+| Supervised | 0.0676 | 547.34 | 0.0118 | 0.0676 | 546.48 | 0.0122 |
+| Fixed PINN | 0.0960 | 90.31 | 0.0729 | 0.0980 | 77.23 | 0.0694 |
+| PCGrad | 0.1282 | 1.82 | 0.1898 | 0.1357 | 2.28 | 0.1770 |
+| **CGTC** | **0.0756** | **254.79** | **0.0234** | **0.0769** | **235.74** | **0.0240** |
 
-## Directory Structure
+From the shared anchor, CGTC reduced Lₚ⁹⁵ by **53.4%** relative to supervised continuation, with an **11.9%** increase in V-MAE. Fixed PINN and PCGrad reached lower residuals at higher velocity error and JSD.
 
-- `CGTC/train.py`: Training entry point, builds data, models, Trainer, and saves weights and curves.
-- `CGTC/test.py`: Testing and visualization entry point, supports fixed sample visualization and physics evaluation.
-- `CGTC/eval/eval_physics.py`: Batch physics evaluation (divergence + momentum residuals) with CSV/histogram outputs.
-- `CGTC/eval/posthoc_runner.py`: Post-hoc evaluation wrapper (load weights -> supervised eval -> physics eval).
-- `CGTC/training/trainer.py`: Complete training loop with guard/cooling/EMA/multi-objective solving.
-- `CGTC/models/`: PointNet2/PointTransformer backbones and PINN computations.
-- `CGTC/configs/default.yaml`: Default training configuration.
+> The paper uses per-case min–max scaling with sampled target ranges, including on the test set. These results describe labeled reconstruction. See [evaluation assumptions](docs/experiments.md#aneumo) before interpreting them as inference on unseen, unlabeled cases.
 
-## Data & Dependencies
+<details>
+<summary><b>Flow predictions and errors across two backbones</b></summary>
 
-Training/evaluation depends on the `data.dataset` module (`pointdata`, `norm_data`, `build_out_csv_from_dir`). This module is not included in this repository and must be provided in `PYTHONPATH`. The expected data directory structure is:
+![Speed and pointwise errors for PointNet++ and DGCNN across methods](fig/comparison.png)
 
-```
-<ROOT>/
-  data/
-    dataset/
-      <CASE>/
-        train/   # Training point cloud samples
-        test/    # Validation/test point cloud samples
-  results/
-    temp_results/
-      <CASE>/<TAG>/
-        weight/  # Weight outputs
-        curves/  # Curve outputs
-```
+The paper’s qualitative figure comes from the original five-seed protocol, which used different initializations across methods. The table above reports the separate matched-budget comparison.
 
-## Quick Start
+</details>
 
-### Training
+<details>
+<summary><b>Gradient diagnostics, PID behavior and stability</b></summary>
+
+<p align="center"><img src="fig/diagnostics.png" width="720" alt="DGCNN training traces, negative cosine and intervention rates, and the V-MAE versus JSD trade-off"></p>
+
+</details>
+
+### Controlled PDEs · scalar field prediction
+
+Each equation has 400 development cases and 100 held-out cases. DGCNN predicts the entire 64 × 64 space–time field from the initial condition and equation parameters.
+
+| Equation | Supervised MAE | CGTC MAE | Supervised Lₚ⁹⁵ | CGTC Lₚ⁹⁵ | Residual reduction |
+|:---|---:|---:|---:|---:|---:|
+| Advection | 0.0474 | 0.0445 | 3.2366 | 2.5301 | 21.8% |
+| Reaction–diffusion | 0.0265 | 0.0269 | 1.3013 | 0.9882 | 24.0% |
+| Burgers | 0.0280 | 0.0273 | 3.0488 | 2.0695 | 32.0% |
+| Allen–Cahn | 0.0252 | 0.0225 | 1.1390 | 0.8443 | 26.0% |
+
+CGTC reduced the residual tail on all four equations. Reaction–diffusion illustrates the trade-off with a small increase in MAE. These are locally generated controlled problems, separate from the official PDEBench datasets.
+
+## Reproduce a run
 
 ```bash
-python CGTC/train.py \
-  --cfg CGTC/configs/default.yaml \
-  --root /path/to/project \
-  --case C1 \
-  --tag demo \
-  --device cuda:0 \
-  --pts 4096 \
-  --batch 8 \
-  --workers 4
+python -m CGTC.pde.build_dataset --output data/pde
+python -m CGTC.run --task burgers --seed 2025 --stage anchor
+python -m CGTC.run --task burgers --seed 2025 --stage warm --method sup
+python -m CGTC.run --task burgers --seed 2025 --stage warm --method cgtc
 ```
 
-Training outputs are located at:
+Full runs use batch size 8 and dynamic neighborhoods over 4,096 points. A CUDA GPU is recommended. For a quick installation check, run `python -m pytest -q`.
 
-```
-results/temp_results/<CASE>/<TAG>/
-  weight/final_reco.pth
-  train_val_metrics.csv
-  curves/loss_curve.png
-```
+[Training entry point](CGTC/run.py) · [Optimization engine](CGTC/optmethod/engine.py) · [Residual operators](CGTC/experiments/operators.py) · [Tests](tests) · [Third-party credits](docs/methods.md#credits)
 
-### Training with Robustness/OOD Perturbations
+---
 
-```bash
-python CGTC/train.py \
-  --cfg CGTC/configs/default.yaml \
-  --root /path/to/project \
-  --case C1 \
-  --tag robust_demo \
-  --subsample_ratio 0.5 \
-  --coord_noise_sigma 0.002 \
-  --occlusion_ratio 0.2 \
-  --ood_rotation \
-  --ood_rot_deg 60
-```
-
-### Testing & Visualization
-
-```bash
-python CGTC/test.py \
-  --root /path/to/project \
-  --case C1 \
-  --tag demo \
-  --device cuda:0 \
-  --pts 4096 \
-  --vis_indices 0,5,12 \
-  --phys_max_items 6
-```
-
-Outputs include:
-
-- `pred_vs_real_puvw.png`: Legacy single-sample comparison plot (random sample).
-- `samples_vis/idx_XXXX/`: Traceable visualization for fixed indices.
-- `div_hist.png` / `mom_hist.png` / `phys_stats.csv`: Physics statistics and histograms.
-
-### Batch Physics Evaluation
-
-```bash
-python CGTC/eval/eval_physics.py \
-  --cfg CGTC/configs/default.yaml \
-  --root /path/to/project \
-  --case C1 \
-  --split test \
-  --pts 4096 \
-  --ckpt-dir results/temp_results/C1/demo/weight \
-  --out results/temp_results/C1/demo/physics_eval.csv
-```
-
-### Post-hoc Evaluation (Optional)
-
-```bash
-python - <<'PY'
-from pathlib import Path
-from CGTC.eval.posthoc_runner import run_posthoc
-from CGTC.models.backbone import build_backbone
-from types import SimpleNamespace as NS
-
-cfg = NS(models=NS(backbone=NS(name="pointnet2pp_ssg", args={})))
-model = build_backbone(cfg)
-
-run_posthoc(
-    model,
-    dl=None,  # Optionally pass DataLoader for supervised evaluation
-    weight_path=Path("results/temp_results/C1/demo/weight/final_reco.pth"),
-    device="cuda:0",
-    out_dir=Path("results/temp_results/C1/demo/posthoc"),
-)
-PY
-```
-
-## Training Pipeline Highlights
-
-- **Phased Training**: Warm-up (supervised-only) before entering PINN constraint phase; supports rollback and teacher freezing.
-- **Guards & Cooling**: Limit physics terms based on loss or gradient ratios; trigger cooling windows and reduce physics weights when activated.
-- **Multi-objective Solving**: Enable PCGrad/CAGrad when supervised + spatial/physics terms conflict.
-- **Robust Perturbations**: Independent perturbation configuration for train/validation/test, recorded in run metadata.
-
-For more parameters and default values, see `CGTC/configs/default.yaml` and comments in each module.
+**Paper** · *Constraint-Guided Training Control: Hierarchical Constraints and Feedback Cooling for Stabilizing Multi-Objective Co-Learning* · AAAI 2027
