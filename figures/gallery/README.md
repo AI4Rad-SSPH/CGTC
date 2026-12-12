@@ -2,19 +2,37 @@
 
 [Project](../../README.md) · [Controlled PDEs](../../docs/controlled-pdes.md) · [Supplementary flow experiments](../../docs/gallery.md)
 
-From the repository root, install the [project requirements](../../requirements.txt) and run the following command.
+Install the [project requirements](../../requirements.txt) and run these commands from the repository root.
+
+## Cover and matched tables
+
+```bash
+python figures/gallery/source/front.py --animate
+```
+
+[Front-page source](source/front.py) · [Cover](exports/cover.png) · [Wave animation](exports/wave.gif) · [Mobile animation](exports/wave_mobile.gif) · [Paired changes](exports/overview.png)
+
+The cover layers the Burgers reference profiles at time indices 0, 4, 9, 15, 23, 33, 46 and 63 for case 400 and seed 2025. The angle and spacing are illustrative. The quantitative animation uses all 64 frames on fixed axes. It uses the stored fields from the same case and the original MAEs at epoch 100. Bands span the gap between reference and prediction.
+
+The renderer also writes the five warm tables and two cold tables to `docs/matched.md` using [matched.csv](data/matched.csv). Each mean and sample standard deviation uses three seeds. The overview plots the change within each seed, then averages those changes. Its two axes have different scales.
+
+## Supplement and fields
 
 ```bash
 python figures/gallery/source/plot.py --animate
 ```
 
-The first script uses Matplotlib with an off-screen backend, NumPy, pandas and Pillow. It writes 300 dpi PNG figures and SVG files with editable labels to [exports](exports). The field heatmaps within the SVG files retain raster cells. Omit `--animate` to skip the GIF. No training, network requests, original run directories or private patient tables are needed.
+The plotting script uses Matplotlib with an off-screen backend, NumPy, pandas and Pillow. It writes 300 dpi PNG figures and SVG files with editable labels to [exports](exports). The field heatmaps within the SVG files retain raster cells. Omit `--animate` to skip the GIF. No training, network requests, original run directories or private patient tables are needed.
 
 The [16-method atlas](../pde/README.md) has a separate renderer for all methods, additional experiments, seeds and checkpoints.
 
 ## Matched comparisons and controller traces
 
-The second script redraws the following figures without training. It reads the saved comparison metrics and feedback records, then checks the recorded action sequence against the current and smoothed conflict scores. It writes a PNG preview and an editable SVG for each figure. The optional animation includes all 64 stored times. Every path is relative to this repository.
+```bash
+python figures/gallery/source/evidence.py --animate
+```
+
+This script redraws the following figures without training. It reads the saved comparison metrics and feedback records, then checks the recorded action sequence against the current and smoothed conflict scores. It writes a PNG preview and an editable SVG for each figure. The optional animation includes all 64 stored times. Every path is relative to this repository.
 
 | View | Source | What to read |
 |:---|:---|:---|

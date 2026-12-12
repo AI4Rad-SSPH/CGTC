@@ -1,36 +1,227 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light">
-<title>CGTC · Controlled PDE atlas</title>
-<link rel="stylesheet" href="atlas.css">
-<script defer src="data/index.js"></script><script defer src="atlas.js"></script></head>
-<body>
-<header><div class="wrap"><div class="nav"><strong><span>CGTC</span> &nbsp; / &nbsp; EXPERIMENT ATLAS</strong><a href="data/metrics.csv" download>Test scores ↓</a><a href="data/anchors.csv" download>Anchors ↓</a></div>
-<h1>Controlled PDEs</h1><p id="cover">Four equations · 16 training methods · Three seeds</p>
-<div id="tabs" role="group" aria-label="Equation"></div></div></header>
-<main class="wrap">
-<div id="filter">
-<label>Experiment<select id="block"></select></label>
-<label>Checkpoint<select id="mode"></select></label>
-<label>Seed<select id="seed"><option>2025</option><option>2026</option><option>2027</option></select></label>
-<label>Test case<span class="switch"><button type="button" aria-label="Previous case" id="prev">‹</button><select id="sample"></select><button type="button" aria-label="Next case" id="next">›</button></span></label>
-</div>
-<div class="refbox">
-<div class="reference"><canvas id="ref" width="64" height="64" aria-label="Reference solution"></canvas><div><b>Reference</b><p>Time ↑<br>Space →</p></div></div>
-<div class="legends"><div>Normalized field <i class="solution"></i><div class="ticks"><span>−0.10</span><span>0.50</span><span>1.10</span></div></div>
-<div>Absolute error <i class="error"></i><div class="ticks"><span>0</span><span>0.425</span><span>0.85</span></div></div></div>
-<div class="time"><div><label for="clock">Time slice</label><output id="time"></output></div><div><button id="play" aria-label="Play or pause time slices">Play</button><input type="range" min="0" max="63" value="21" id="clock"></div><p>White is the reference. Gold is the prediction.</p></div>
-</div>
-<h2 id="title">Predictions and errors</h2>
-<p id="note"></p><p role="status" id="status">Loading saved fields…</p>
-<section id="cards" aria-label="Method comparison"></section>
-<section class="summary"><h2>Test-set scores</h2><p>Each row summarizes all 100 test cases for the selected seed and checkpoint. Bars start at zero and share a linear scale within each metric. Lower values are better. Changing the example above leaves this table unchanged.</p>
-<div class="scroll"><table><thead><tr><th>Method or setting</th><th>Epoch</th><th>MAE</th><th>Lₚ⁹⁵</th></tr></thead><tbody id="scores"></tbody></table></div></section>
-<details><summary>Supervised anchors and data coverage</summary>
-<p>Shared anchors were selected on validation data. They have no held-out test predictions. The minimum of 50 epochs applies to training duration. The validation optimum can occur earlier.</p>
-<div class="scroll"><table><thead><tr><th>Task</th><th>Seed</th><th>Trained</th><th>Selected</th><th>Val MAE</th></tr></thead><tbody id="anchors"></tbody></table></div>
-<p>Each heatmap uses 64 spatial locations on [−1, 1) and 64 time samples from 0 to 1. The time control follows the stored solution at t = j / 63. The example MAE uses all 4,096 points. Spatiotemporal fields are quantized to 16 bits for display. All reported metrics come from the original evaluations before compression. The controlled problems were generated for this study.</p></details>
-<footer>CGTC &nbsp; / &nbsp; DGCNN &nbsp; · &nbsp; <a href="data/case-mae.csv" download>Case MAE for every main comparison ↓</a></footer>
-</main>
-<dialog id="zoom"><form method="dialog"><button aria-label="Close">Close ×</button></form><h2 id="zoomTitle"></h2><div id="zoomGrid"></div><p id="zoomNote"></p></dialog>
-</body></html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <title>CGTC · Field atlas</title>
+    <link rel="stylesheet" href="atlas.css" />
+    <script defer src="data/index.js"></script>
+    <script defer src="atlas.js"></script>
+  </head>
+  <body>
+    <a href="#compare" class="skip">Skip to comparison</a>
+    <header class="wrap">
+      <nav>
+        <span class="brand"><i aria-hidden="true"></i>CGTC</span>
+        <a href="#fields">Field maps</a>
+        <a href="#results">Test scores</a>
+        <a href="plots/atlas.pdf" class="book">PDF atlas ↗</a>
+      </nav>
+      <div class="intro">
+        <div>
+          <p class="eyebrow">Physics-regularized learning &nbsp; / &nbsp; DGCNN</p>
+          <h1>Field atlas</h1>
+          <p id="cover">Four controlled equations, 16 methods and three seeds.</p>
+        </div>
+        <img
+          class="mark"
+          src="profiles.png"
+          alt="Eight stacked spatial profiles from the Burgers reference trajectory"
+        />
+      </div>
+      <div id="tabs" role="group" aria-label="Equation"></div>
+    </header>
+    <main class="wrap">
+      <div id="filter">
+        <label>Experiment<select id="block"></select></label>
+        <label>Checkpoint<select id="mode"></select></label>
+        <label
+          >Seed<select id="seed">
+            <option>2025</option>
+            <option>2026</option>
+            <option>2027</option>
+          </select></label
+        >
+        <div>
+          <label for="sample">Test case</label>
+          <div class="switch">
+            <button type="button" aria-label="Previous case" id="prev">‹</button
+            ><select id="sample"></select>
+            <button type="button" aria-label="Next case" id="next">›</button>
+          </div>
+        </div>
+      </div>
+      <section id="compare" aria-label="Compare spatial profiles" aria-busy="true">
+        <div class="heading">
+          <h2 id="profileTitle">Spatial profiles</h2>
+          <div id="presets" role="group" aria-label="Comparison presets"></div>
+        </div>
+        <div class="duet">
+          <div class="graph">
+            <div class="key">
+              <span>Normalized field</span><span class="line">Reference</span
+              ><span class="line a">A</span><span class="line b">B</span>
+            </div>
+            <canvas
+              id="overlay"
+              aria-label="Reference and two predictions at one solution time. The horizontal axis is space."
+              role="img"
+            ></canvas>
+            <div class="player">
+              <button id="play" aria-label="Play or pause time slices">Play</button>
+              <label for="clock">Time</label>
+              <input type="range" min="0" max="63" value="21" id="clock" />
+              <output for="clock" id="time"></output>
+            </div>
+          </div>
+          <div class="readout">
+            <div class="choice a">
+              <label for="first">A</label
+              ><select id="first" aria-label="Method A"></select>
+            </div>
+            <div class="choice b">
+              <label for="second">B</label
+              ><select id="second" aria-label="Method B"></select>
+            </div>
+            <div id="pairNote"></div>
+            <table aria-label="Comparison of case and test-set scores" id="pairScores">
+              <thead>
+                <tr>
+                  <th>Metric ↓</th>
+                  <th>A</th>
+                  <th>B</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th>Case MAE</th>
+                  <td></td>
+                  <td></td>
+                </tr>
+                <tr>
+                  <th>Test MAE</th>
+                  <td></td>
+                  <td></td>
+                </tr>
+                <tr>
+                  <th>Test Lₚ⁹⁵</th>
+                  <td></td>
+                  <td></td>
+                </tr>
+              </tbody>
+            </table>
+            <p>Case MAE spans all 64 times. Test scores cover 100 cases for the selected seed.</p>
+          </div>
+        </div>
+      </section>
+      <p role="status" id="status">Loading saved fields…</p>
+      <section id="fields">
+        <p class="eyebrow">01 &nbsp; / &nbsp; Single case</p>
+        <h2 id="title">Predictions and errors</h2>
+        <p id="note"></p>
+        <div class="refbox">
+          <div class="reference">
+            <canvas id="ref" width="64" height="64" aria-label="Reference solution"></canvas>
+            <div>
+              <b>Reference</b>
+              <p>Time ↑<br />Space →</p>
+            </div>
+          </div>
+          <div class="legends">
+            <div>
+              Normalized field<i class="solution"></i>
+              <div class="ticks"><span>−0.10</span><span>0.50</span><span>1.10</span></div>
+            </div>
+            <div>
+              Absolute error<i class="error"></i>
+              <div class="ticks"><span>0</span><span>0.425</span><span>0.85</span></div>
+            </div>
+          </div>
+          <div class="mini">
+            <span class="line">Reference</span><span class="line b">Prediction</span>
+            <div class="player">
+              <button id="miniPlay">Play</button
+              ><input
+                type="range"
+                min="0"
+                max="63"
+                value="21"
+                id="miniClock"
+                aria-label="Map time slice"
+              /><output id="miniTime"></output>
+            </div>
+          </div>
+        </div>
+        <div id="cards"></div>
+      </section>
+      <section class="summary" id="results">
+        <p class="eyebrow">02 &nbsp; / &nbsp; All 100 test cases</p>
+        <div class="heading">
+          <h2>Test scores</h2>
+          <a href="data/metrics.csv" download>Full scores ↓</a>
+        </div>
+        <p>
+          Lower is better. Each bar starts at zero and shares a scale with its column. Compare methods
+          at the matched budget for equal training duration. Changing the example leaves this table
+          unchanged.
+        </p>
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Method or setting</th>
+                <th>Epoch</th>
+                <th>MAE</th>
+                <th>Lₚ⁹⁵</th>
+              </tr>
+            </thead>
+            <tbody id="scores"></tbody>
+          </table>
+        </div>
+      </section>
+      <details>
+        <summary>Supervised anchors and data coverage</summary>
+        <p>
+          The anchor was trained for at least 50 epochs. Its lowest validation MAE could occur
+          earlier. These checkpoints have no held-out test predictions.
+        </p>
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Task</th>
+                <th>Seed</th>
+                <th>Trained</th>
+                <th>Selected</th>
+                <th>Val MAE</th>
+              </tr>
+            </thead>
+            <tbody id="anchors"></tbody>
+          </table>
+        </div>
+        <p>
+          Each heatmap uses 64 spatial samples on [−1, 1) and 64 times from 0 to 1. The slider reads
+          stored times at t = j / 63. The network predicts the entire field in one pass. Each profile
+          joins adjacent samples. The error bands show the gap from the reference. Lₚ⁹⁵ is the 95th
+          percentile of absolute residuals after restoring the equation scale.
+        </p>
+        <p>
+          Fields are quantized to 16 bits for display. The scores come from the original evaluations
+          before compression. These are controlled equations generated for this study.
+        </p>
+      </details>
+      <footer>
+        <a href="data/anchors.csv" download>Anchor scores ↓</a>
+        <a href="data/case-mae.csv" download>Case scores ↓</a>
+        <a href="#compare">Compare ↑</a>
+      </footer>
+    </main>
+    <dialog id="zoom" aria-labelledby="zoomTitle">
+      <form method="dialog"><button aria-label="Close">Close ×</button></form>
+      <h2 id="zoomTitle"></h2>
+      <div id="zoomGrid"></div>
+      <p id="zoomNote"></p>
+    </dialog>
+  </body>
+</html>

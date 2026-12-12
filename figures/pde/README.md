@@ -2,9 +2,16 @@
 
 [38-page comparison](plots/atlas.pdf) · [Test scores](data/metrics.csv) · [All 100 case scores](data/case-mae.csv) · [Supervised anchors](data/anchors.csv)
 
-Open **index.html** from the extracted folder in a current browser. Keep the data directory and both atlas files alongside the HTML. The viewer runs locally with no server or account. GitHub displays HTML source in its file browser. Use the PDF for a quick read.
+[![The field atlas compares the same Burgers wave at two physics scales with separate scores for the case and the test set.](preview.png)](preview.png)
 
-Select an equation, an experiment, a checkpoint, a seed and a case. Each panel shows the prediction and its absolute error. Select a panel for a larger view with the reference. Play the synchronized spatial profiles to see the 64 solution times. The table under the plots always uses all 100 test cases for the selected seed.
+## Compare two predictions
+
+Download the repository ZIP from GitHub’s **Code** menu, extract it and open [index.html](index.html) in this folder. Keep the folder intact. The viewer runs locally without a server, account or network access. GitHub shows the HTML source. The [PDF](plots/atlas.pdf) and [animations](plots/burgers.gif) open directly on GitHub.
+
+1. **Choose a question.** Start with Burgers at the matched budget. Choose **Supervision** to compare supervised continuation with CGTC. **Physics scale** compares PCGrad at ×1 and ×0.001. **Conflict events** compares CGTC with and without event backoff and attenuation. These last two presets include runs from the strength sweep and ablation study.
+2. **Inspect the same time slice.** Select two methods in A and B, then play or scrub through 64 solution times. The dark solid line shows the reference. The dashed and dotted lines show the predictions. Shading marks each gap from the reference. The clock advances physical time.
+3. **Check whether the example generalizes.** The case MAE covers all 4,096 points in one trajectory. Test MAE and the residual percentile use all 100 test cases for the selected seed. Try a different seed or change the case from 400 to 450 or 499.
+4. **Inspect the full fields.** Below the profiles, open any method to see its prediction and absolute error alongside the reference. The maps and test table use the selected experiment group. Extra comparators are available only in the two-method selector.
 
 ## Coverage
 

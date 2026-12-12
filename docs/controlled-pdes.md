@@ -1,6 +1,6 @@
 # Four controlled PDEs
 
-[Home](../README.md) · [Paired results](#paired-results) · [Physics strength](#one-wave-four-settings) · [Field maps](#field-maps) · [All 16 methods](#method-comparison) · [Individual equations](#spatial-profiles) · [38-page PDF](../figures/pde/plots/atlas.pdf) · [Interactive viewer](../figures/pde/README.md)
+[Home](../README.md) · [Five full tables](matched.md) · [Paired results](#paired-results) · [Physics strength](#one-wave-four-settings) · [Field maps](#field-maps) · [All 16 methods](#method-comparison) · [Individual equations](#spatial-profiles) · [38-page PDF](../figures/pde/plots/atlas.pdf) · [Interactive viewer](../figures/pde/README.md)
 
 How does a lower equation residual affect the field that DGCNN predicts? Across the four equations, CGTC reduced the 95th percentile of the absolute residual in **12 of 12** paired runs. Prediction MAE fell in **8 of 12**. All three reaction–diffusion runs traded a small increase in MAE for lower residuals.
 
