@@ -84,9 +84,11 @@ The paper’s qualitative figure comes from the original five-seed protocol, whi
 </details>
 
 <details>
-<summary><b>Gradient diagnostics, PID behavior and stability</b></summary>
+<summary><b>Training diagnostics and intervention rates · original repository figure</b></summary>
 
-<p align="center"><img src="fig/diagnostics.png" width="720" alt="DGCNN training traces, negative cosine and intervention rates, and the V-MAE versus JSD trade-off"></p>
+[![Stage 2 gradient cosines and physics scaling, supervised and physics losses, intervention rates, and supervised MAE versus momentum residual](fig/diagnostics.png)](fig/diagnostics.png)
+
+This earlier experiment compares several CGTC variants. Panel D plots supervised MAE against the momentum residual on a logarithmic horizontal axis. The matched-budget table above reports velocity MAE, continuity residuals and JSD.
 
 </details>
 
