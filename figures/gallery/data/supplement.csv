@@ -1,0 +1,169 @@
+table,benchmark,backbone,seeds,method,v_mae,v_mae_sd,lp95,lp95_sd,jsd,jsd_sd,status
+3,Aneumo,KPConv,5,Supervised,0.0985,0.0005,322.29,5.51,0.0285,0.0019,Stable
+3,Aneumo,KPConv,5,Fixed PINN,0.1146,0.0008,57.13,2.95,0.1208,0.0066,Degraded
+3,Aneumo,KPConv,5,Adaptive PINN,0.1058,0.0007,133.03,4.24,0.0646,0.0031,Degraded
+3,Aneumo,KPConv,5,Uncertainty,0.1424,0.0006,0.59,0.10,0.1951,0.0161,Degraded
+3,Aneumo,KPConv,5,FAMO,0.1546,0.0087,0.00,0.00,0.6070,0.0222,Collapsed
+3,Aneumo,KPConv,5,GradNorm,0.1458,0.0002,0.06,0.06,0.5553,0.0256,Collapsed
+3,Aneumo,KPConv,5,PCGrad,0.1314,0.0007,7.45,2.01,0.1766,0.0051,Degraded
+3,Aneumo,KPConv,5,CAGrad,0.1158,0.0006,53.57,2.23,0.1255,0.0020,Degraded
+3,Aneumo,KPConv,5,GradAlign,0.1146,0.0006,56.37,0.95,0.1217,0.0041,Degraded
+3,Aneumo,KPConv,5,ConFIG,0.1415,0.0002,0.10,0.02,0.1681,0.0077,Degraded
+3,Aneumo,KPConv,5,DCGD,0.1182,0.0004,40.65,2.46,0.1434,0.0031,Degraded
+3,Aneumo,KPConv,5,CGTC,0.0980,0.0005,221.09,3.61,0.0371,0.0020,Stable
+3,Aneumo,PointConv,5,Supervised,0.1002,0.0013,440.16,17.80,0.0361,0.0034,Stable
+3,Aneumo,PointConv,5,Fixed PINN,0.1211,0.0010,36.03,3.09,0.1469,0.0054,Degraded
+3,Aneumo,PointConv,5,Adaptive PINN,0.1137,0.0009,100.24,4.10,0.0981,0.0043,Degraded
+3,Aneumo,PointConv,5,Uncertainty,0.1440,0.0007,0.51,0.12,0.2394,0.0373,Collapsed
+3,Aneumo,PointConv,5,FAMO,0.1460,0.0003,0.00,0.00,0.5847,0.0024,Collapsed
+3,Aneumo,PointConv,5,GradNorm,0.1458,0.0002,0.03,0.02,0.5492,0.0343,Collapsed
+3,Aneumo,PointConv,5,PCGrad,0.1296,0.0009,8.52,0.99,0.1779,0.0056,Degraded
+3,Aneumo,PointConv,5,CAGrad,0.1218,0.0004,34.05,1.32,0.1528,0.0064,Degraded
+3,Aneumo,PointConv,5,GradAlign,0.1209,0.0008,36.55,2.02,0.1456,0.0045,Degraded
+3,Aneumo,PointConv,5,ConFIG,0.1416,0.0003,0.14,0.02,0.1731,0.0040,Degraded
+3,Aneumo,PointConv,5,DCGD,0.1209,0.0004,36.40,1.79,0.1451,0.0032,Degraded
+3,Aneumo,PointConv,5,CGTC,0.0993,0.0013,293.63,103.47,0.0436,0.0115,Stable
+3,Aneumo,PointMLP,5,Supervised,0.1109,0.0015,426.48,13.44,0.0513,0.0039,Degraded
+3,Aneumo,PointMLP,5,Fixed PINN,0.1309,0.0010,23.80,1.08,0.1730,0.0054,Degraded
+3,Aneumo,PointMLP,5,Adaptive PINN,0.1253,0.0007,76.00,1.33,0.1426,0.0080,Degraded
+3,Aneumo,PointMLP,5,Uncertainty,0.1471,0.0005,0.66,0.14,0.5313,0.0871,Collapsed
+3,Aneumo,PointMLP,5,FAMO,0.1502,0.0049,0.00,0.00,0.5941,0.0083,Collapsed
+3,Aneumo,PointMLP,5,GradNorm,0.1458,0.0002,0.45,0.08,0.5835,0.0019,Collapsed
+3,Aneumo,PointMLP,5,PCGrad,0.1372,0.0027,3.88,0.50,0.1885,0.0097,Degraded
+3,Aneumo,PointMLP,5,CAGrad,0.1344,0.0016,15.67,2.68,0.1864,0.0071,Degraded
+3,Aneumo,PointMLP,5,GradAlign,0.1306,0.0008,23.94,2.07,0.1794,0.0110,Degraded
+3,Aneumo,PointMLP,5,ConFIG,0.1432,0.0007,0.21,0.05,0.2132,0.0353,Collapsed
+3,Aneumo,PointMLP,5,DCGD,0.1417,0.0004,3.94,2.47,0.1727,0.0128,Degraded
+3,Aneumo,PointMLP,5,CGTC,0.1029,0.0016,201.48,3.90,0.0598,0.0033,Degraded
+3,Aneumo,PointNeXt,5,Supervised,0.0678,0.0007,631.31,5.66,0.0089,0.0009,Stable
+3,Aneumo,PointNeXt,5,Fixed PINN,0.1033,0.0005,78.76,0.79,0.0809,0.0035,Degraded
+3,Aneumo,PointNeXt,5,Adaptive PINN,0.0914,0.0016,148.86,11.64,0.0391,0.0038,Stable
+3,Aneumo,PointNeXt,5,Uncertainty,0.1422,0.0004,0.62,0.13,0.1847,0.0102,Degraded
+3,Aneumo,PointNeXt,5,FAMO,0.1479,0.0024,0.00,0.00,0.5925,0.0078,Collapsed
+3,Aneumo,PointNeXt,5,GradNorm,0.1458,0.0002,0.34,0.11,0.5734,0.0199,Collapsed
+3,Aneumo,PointNeXt,5,PCGrad,0.1033,0.0017,63.17,4.52,0.0804,0.0076,Degraded
+3,Aneumo,PointNeXt,5,CAGrad,0.1031,0.0009,79.33,1.80,0.0792,0.0037,Degraded
+3,Aneumo,PointNeXt,5,GradAlign,0.1034,0.0003,78.67,1.35,0.0765,0.0041,Degraded
+3,Aneumo,PointNeXt,5,ConFIG,0.1413,0.0002,0.22,0.07,0.1600,0.0016,Degraded
+3,Aneumo,PointNeXt,5,DCGD,0.1032,0.0006,79.41,1.23,0.0755,0.0013,Degraded
+3,Aneumo,PointNeXt,5,CGTC,0.0699,0.0007,527.35,131.46,0.0111,0.0035,Stable
+3,Aneumo,Point Transformer,5,Supervised,0.0727,0.0009,624.40,11.43,0.0105,0.0017,Stable
+3,Aneumo,Point Transformer,5,Fixed PINN,0.1100,0.0005,60.96,2.97,0.1016,0.0019,Degraded
+3,Aneumo,Point Transformer,5,Adaptive PINN,0.0956,0.0007,152.79,1.25,0.0468,0.0022,Stable
+3,Aneumo,Point Transformer,5,Uncertainty,0.1424,0.0005,0.65,0.25,0.1881,0.0152,Degraded
+3,Aneumo,Point Transformer,5,FAMO,0.1465,0.0006,0.00,0.00,0.5853,0.0050,Collapsed
+3,Aneumo,Point Transformer,5,GradNorm,0.1458,0.0002,0.31,0.09,0.5728,0.0269,Collapsed
+3,Aneumo,Point Transformer,5,PCGrad,0.1253,0.0015,13.68,2.11,0.1661,0.0067,Degraded
+3,Aneumo,Point Transformer,5,CAGrad,0.1106,0.0003,60.19,1.57,0.1067,0.0026,Degraded
+3,Aneumo,Point Transformer,5,GradAlign,0.1104,0.0006,60.31,2.65,0.1049,0.0030,Degraded
+3,Aneumo,Point Transformer,5,ConFIG,0.1413,0.0003,0.24,0.07,0.1703,0.0058,Degraded
+3,Aneumo,Point Transformer,5,DCGD,0.1099,0.0012,61.98,2.84,0.1056,0.0060,Degraded
+3,Aneumo,Point Transformer,5,CGTC,0.0735,0.0004,504.37,126.73,0.0101,0.0043,Stable
+5,C1,DGCNN,3,Supervised,0.0927,0.0011,74.57,2.20,0.0149,0.0014,Stable
+5,C1,DGCNN,3,Fixed PINN,0.1001,0.0005,78.03,3.22,0.1210,0.0031,Degraded
+5,C1,DGCNN,3,Adaptive PINN,0.0959,0.0004,87.54,0.31,0.0988,0.0049,Degraded
+5,C1,DGCNN,3,Uncertainty,0.1336,0.0064,47.85,5.34,0.1453,0.0356,Degraded
+5,C1,DGCNN,3,FAMO,0.0967,0.0020,79.45,3.50,0.1089,0.0163,Degraded
+5,C1,DGCNN,3,GradNorm,0.0908,0.0013,90.15,3.00,0.0578,0.0084,Degraded
+5,C1,DGCNN,3,PCGrad,0.1070,0.0017,59.76,2.22,0.1654,0.0100,Degraded
+5,C1,DGCNN,3,CAGrad,0.1003,0.0011,76.20,4.43,0.1231,0.0096,Degraded
+5,C1,DGCNN,3,GradAlign,0.1008,0.0014,76.87,1.69,0.1230,0.0096,Degraded
+5,C1,DGCNN,3,ConFIG,0.0931,0.0013,94.02,7.56,0.0742,0.0141,Degraded
+5,C1,DGCNN,3,DCGD,0.0942,0.0011,73.08,3.47,0.0157,0.0032,Stable
+5,C1,DGCNN,3,CGTC,0.0912,0.0006,71.56,3.11,0.0221,0.0026,Stable
+5,C1,PointNet++,3,Supervised,0.0756,0.0022,75.93,0.59,0.0197,0.0040,Stable
+5,C1,PointNet++,3,Fixed PINN,0.0902,0.0016,67.50,2.94,0.1286,0.0041,Degraded
+5,C1,PointNet++,3,Adaptive PINN,0.0842,0.0020,82.58,5.06,0.0996,0.0075,Degraded
+5,C1,PointNet++,3,Uncertainty,0.1316,0.0135,47.53,5.08,0.1466,0.0355,Degraded
+5,C1,PointNet++,3,FAMO,0.0874,0.0007,77.19,5.22,0.0936,0.0234,Degraded
+5,C1,PointNet++,3,GradNorm,0.0730,0.0028,87.84,5.65,0.0238,0.0023,Stable
+5,C1,PointNet++,3,PCGrad,0.0980,0.0016,53.88,1.58,0.1709,0.0054,Degraded
+5,C1,PointNet++,3,CAGrad,0.0902,0.0020,68.41,1.44,0.1303,0.0046,Degraded
+5,C1,PointNet++,3,GradAlign,0.0912,0.0013,67.05,1.75,0.1353,0.0047,Degraded
+5,C1,PointNet++,3,ConFIG,0.0775,0.0023,106.21,2.07,0.0546,0.0043,Degraded
+5,C1,PointNet++,3,DCGD,0.0736,0.0022,76.03,2.26,0.0264,0.0046,Stable
+5,C1,PointNet++,3,CGTC,0.0722,0.0027,71.80,2.34,0.0224,0.0019,Stable
+6,ICA-normal,DGCNN,3,Supervised,0.1142,0.0007,72.96,3.13,0.0192,0.0029,Stable
+6,ICA-normal,DGCNN,3,Fixed PINN,0.1227,0.0006,39.22,5.65,0.1206,0.0033,Degraded
+6,ICA-normal,DGCNN,3,Adaptive PINN,0.1200,0.0011,42.08,1.80,0.0993,0.0095,Degraded
+6,ICA-normal,DGCNN,3,Uncertainty,0.1475,0.0026,0.81,0.35,0.2975,0.0447,Collapsed
+6,ICA-normal,DGCNN,3,FAMO,0.1252,0.0018,40.19,3.41,0.1381,0.0100,Degraded
+6,ICA-normal,DGCNN,3,GradNorm,0.1133,0.0020,59.27,5.59,0.0446,0.0125,Stable
+6,ICA-normal,DGCNN,3,PCGrad,0.1283,0.0011,25.13,1.04,0.1659,0.0127,Degraded
+6,ICA-normal,DGCNN,3,CAGrad,0.1221,0.0014,38.46,4.08,0.1165,0.0066,Degraded
+6,ICA-normal,DGCNN,3,GradAlign,0.1233,0.0008,36.64,0.95,0.1221,0.0064,Degraded
+6,ICA-normal,DGCNN,3,ConFIG,0.1223,0.0043,46.21,8.72,0.1041,0.0281,Degraded
+6,ICA-normal,DGCNN,3,DCGD,0.1155,0.0022,70.02,3.95,0.0267,0.0067,Stable
+6,ICA-normal,DGCNN,3,CGTC,0.1125,0.0006,63.87,2.90,0.0355,0.0078,Stable
+6,ICA-normal,PointNet++,3,Supervised,0.0874,0.0008,71.27,3.22,0.0125,0.0029,Stable
+6,ICA-normal,PointNet++,3,Fixed PINN,0.1053,0.0005,34.82,0.83,0.1251,0.0029,Degraded
+6,ICA-normal,PointNet++,3,Adaptive PINN,0.0989,0.0005,45.15,1.32,0.0891,0.0070,Degraded
+6,ICA-normal,PointNet++,3,Uncertainty,0.1453,0.0041,8.96,14.22,0.2833,0.0570,Collapsed
+6,ICA-normal,PointNet++,3,FAMO,0.1079,0.0027,41.01,6.27,0.1124,0.0065,Degraded
+6,ICA-normal,PointNet++,3,GradNorm,0.0902,0.0011,63.94,2.81,0.0383,0.0036,Stable
+6,ICA-normal,PointNet++,3,PCGrad,0.1123,0.0020,26.22,0.96,0.1521,0.0054,Degraded
+6,ICA-normal,PointNet++,3,CAGrad,0.1054,0.0008,35.00,0.66,0.1225,0.0035,Degraded
+6,ICA-normal,PointNet++,3,GradAlign,0.1056,0.0020,36.05,1.42,0.1247,0.0014,Degraded
+6,ICA-normal,PointNet++,3,ConFIG,0.1110,0.0039,39.45,6.46,0.1246,0.0108,Degraded
+6,ICA-normal,PointNet++,3,DCGD,0.0841,0.0015,69.31,3.13,0.0148,0.0040,Stable
+6,ICA-normal,PointNet++,3,CGTC,0.0861,0.0005,74.78,2.54,0.0211,0.0039,Stable
+7,ICA-stenosis,DGCNN,3,Supervised,0.1363,0.0053,221.88,10.86,0.0527,0.0088,Stable
+7,ICA-stenosis,DGCNN,3,Fixed PINN,0.1447,0.0047,53.04,8.12,0.1533,0.0028,Degraded
+7,ICA-stenosis,DGCNN,3,Adaptive PINN,0.1417,0.0045,65.23,9.33,0.1513,0.0141,Degraded
+7,ICA-stenosis,DGCNN,3,Uncertainty,0.1604,0.0008,0.67,0.32,0.3730,0.0604,Collapsed
+7,ICA-stenosis,DGCNN,3,FAMO,0.1401,0.0082,102.29,31.43,0.1440,0.0344,Degraded
+7,ICA-stenosis,DGCNN,3,GradNorm,0.1344,0.0056,121.31,6.39,0.0979,0.0115,Degraded
+7,ICA-stenosis,DGCNN,3,PCGrad,0.1508,0.0060,20.12,3.72,0.2831,0.0926,Collapsed
+7,ICA-stenosis,DGCNN,3,CAGrad,0.1443,0.0045,56.60,7.26,0.1572,0.0084,Degraded
+7,ICA-stenosis,DGCNN,3,GradAlign,0.1439,0.0054,50.06,7.68,0.1599,0.0044,Degraded
+7,ICA-stenosis,DGCNN,3,ConFIG,0.1380,0.0074,125.85,10.73,0.0999,0.0356,Degraded
+7,ICA-stenosis,DGCNN,3,DCGD,0.1375,0.0082,220.62,5.43,0.0338,0.0015,Stable
+7,ICA-stenosis,DGCNN,3,CGTC,0.1343,0.0056,170.14,27.79,0.0572,0.0178,Degraded
+7,ICA-stenosis,PointNet++,3,Supervised,0.1127,0.0056,207.95,15.81,0.0424,0.0063,Stable
+7,ICA-stenosis,PointNet++,3,Fixed PINN,0.1275,0.0031,49.81,2.86,0.1502,0.0110,Degraded
+7,ICA-stenosis,PointNet++,3,Adaptive PINN,0.1212,0.0017,64.07,4.16,0.1265,0.0055,Degraded
+7,ICA-stenosis,PointNet++,3,Uncertainty,0.1490,0.0084,49.72,43.97,0.2691,0.0835,Collapsed
+7,ICA-stenosis,PointNet++,3,FAMO,0.1290,0.0052,92.59,10.57,0.1446,0.0091,Degraded
+7,ICA-stenosis,PointNet++,3,GradNorm,0.1085,0.0068,138.05,40.69,0.0721,0.0179,Degraded
+7,ICA-stenosis,PointNet++,3,PCGrad,0.1413,0.0035,27.78,2.87,0.1995,0.0182,Degraded
+7,ICA-stenosis,PointNet++,3,CAGrad,0.1271,0.0015,49.62,3.88,0.1473,0.0108,Degraded
+7,ICA-stenosis,PointNet++,3,GradAlign,0.1276,0.0026,49.34,2.15,0.1504,0.0110,Degraded
+7,ICA-stenosis,PointNet++,3,ConFIG,0.1314,0.0039,98.80,16.24,0.1199,0.0083,Degraded
+7,ICA-stenosis,PointNet++,3,DCGD,0.1038,0.0051,200.34,5.54,0.0485,0.0096,Stable
+7,ICA-stenosis,PointNet++,3,CGTC,0.1055,0.0047,144.78,5.61,0.0640,0.0151,Degraded
+11,Kovasznay,unspecified,,Supervised,0.1085,,0.5904,,0.0399,,Stable
+11,Kovasznay,unspecified,,Fixed PINN,0.1587,,1.2968,,0.0322,,Stable
+11,Kovasznay,unspecified,,Adaptive PINN,0.1307,,0.9522,,0.0257,,Stable
+11,Kovasznay,unspecified,,Uncertainty,0.3556,,3.3651,,0.1230,,Degraded
+11,Kovasznay,unspecified,,FAMO,2.3720,,9.3575,,0.6931,,Collapsed
+11,Kovasznay,unspecified,,GradNorm,1.8212,,7.9436,,0.6896,,Collapsed
+11,Kovasznay,unspecified,,PCGrad,0.2100,,1.7765,,0.0542,,Degraded
+11,Kovasznay,unspecified,,CAGrad,0.1768,,1.2543,,0.0545,,Degraded
+11,Kovasznay,unspecified,,GradAlign,0.1622,,1.3370,,0.0321,,Stable
+11,Kovasznay,unspecified,,ConFIG,0.4186,,4.0300,,0.4762,,Collapsed
+11,Kovasznay,unspecified,,DCGD,0.1309,,1.3150,,0.0207,,Stable
+11,Kovasznay,unspecified,,CGTC,0.0912,,0.5227,,0.0282,,Stable
+11,Poiseuille,unspecified,,Supervised,0.0091,,0.0486,,0.0594,,Degraded
+11,Poiseuille,unspecified,,Fixed PINN,0.0062,,0.0521,,0.0158,,Stable
+11,Poiseuille,unspecified,,Adaptive PINN,0.0062,,0.0537,,0.0186,,Stable
+11,Poiseuille,unspecified,,Uncertainty,0.0182,,0.2091,,0.1211,,Degraded
+11,Poiseuille,unspecified,,FAMO,0.2133,,0.9905,,0.6630,,Collapsed
+11,Poiseuille,unspecified,,GradNorm,0.1945,,0.9283,,0.6619,,Collapsed
+11,Poiseuille,unspecified,,PCGrad,0.0104,,0.0583,,0.0447,,Stable
+11,Poiseuille,unspecified,,CAGrad,0.0063,,0.0529,,0.0249,,Stable
+11,Poiseuille,unspecified,,GradAlign,0.0047,,0.0403,,0.0154,,Stable
+11,Poiseuille,unspecified,,ConFIG,0.0120,,0.1118,,0.0354,,Stable
+11,Poiseuille,unspecified,,DCGD,0.0061,,0.0488,,0.0416,,Stable
+11,Poiseuille,unspecified,,CGTC,0.0090,,0.0485,,0.0540,,Degraded
+11,Couette,unspecified,,Supervised,0.0060,,0.0410,,0.0156,,Stable
+11,Couette,unspecified,,Fixed PINN,0.0064,,0.0387,,0.0188,,Stable
+11,Couette,unspecified,,Adaptive PINN,0.0065,,0.0375,,0.0155,,Stable
+11,Couette,unspecified,,Uncertainty,0.0068,,0.0483,,0.0472,,Stable
+11,Couette,unspecified,,FAMO,0.1399,,0.8068,,0.6395,,Collapsed
+11,Couette,unspecified,,GradNorm,0.1202,,0.7376,,0.6036,,Collapsed
+11,Couette,unspecified,,PCGrad,0.0091,,0.0660,,0.0483,,Stable
+11,Couette,unspecified,,CAGrad,0.0068,,0.0448,,0.0186,,Stable
+11,Couette,unspecified,,GradAlign,0.0056,,0.0422,,0.0149,,Stable
+11,Couette,unspecified,,ConFIG,0.0078,,0.0500,,0.0115,,Stable
+11,Couette,unspecified,,DCGD,0.0061,,0.0391,,0.0290,,Stable
+11,Couette,unspecified,,CGTC,0.0077,,0.0447,,0.0136,,Stable

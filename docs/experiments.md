@@ -71,6 +71,21 @@ python -m CGTC.run --task burgers --seed 2025 --stage cold --method cgtc
 
 The [DGCNN](../CGTC/models/dgcnn.py) uses 12 neighbors and EdgeConv widths of 64, 64 and 128. Full runs use float32, batches of eight cases and 4,096 physics queries per case. AdamW uses a learning rate of 0.0001 and weight decay of 0.0001. The cosine schedule has a 250-epoch period parameter and a minimum rate of 0.00001. GradAlign uses its own SOAP preconditioner. Methods share the training budget but differ in compute cost and feedback access.
 
+### Anchor duration
+
+The 50-epoch minimum applies to the length of training. The best validation checkpoint can come from an earlier epoch. In the recorded experiments, four anchors needed an extension to reach the validation stopping rule.
+
+| Benchmark | Seed | Epochs trained | Best epoch |
+|---|---:|---:|---:|
+| Aneumo | 2025 | 422 | 392 |
+| Aneumo | 2026 | 386 | 356 |
+| Aneumo | 2027 | 327 | 297 |
+| Burgers | 2027 | 262 | 232 |
+
+The original runs kept the optimizer and early stopping state and held the learning rate at 0.00001 after epoch 250. The current [runner](../CGTC/run.py) stops at that cap and rejects an unconverged anchor. Exact reproduction of these four runs and their dependent comparisons requires the continuation procedure. Increasing the cap alone would let the cosine schedule raise the learning rate again.
+
+### Running the matrix
+
 To run all 16 warm-start methods on a fresh output directory, use the following Bash loop. Run the generator once beforehand. For Aneumo, change the task and supply the local tables.
 
 ```bash

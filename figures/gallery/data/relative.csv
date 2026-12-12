@@ -1,0 +1,12 @@
+table,benchmark,backbone,seeds,v_mae_change_pct,lp95_reduction_pct,stable_degraded_collapsed,status
+2,Aneumo,KPConv,5,-0.5,31.4,5/0/0,Stable
+2,Aneumo,PointConv,5,-0.9,33.3,4/1/0,Stable
+2,Aneumo,PointMLP,5,-7.3,52.8,0/5/0,Degraded
+2,Aneumo,PointNeXt,5,+3.1,16.5,5/0/0,Stable
+2,Aneumo,Point Transformer,5,+1.0,19.2,5/0/0,Stable
+4,C1,DGCNN,3,-1.6,4.0,,Stable
+4,C1,PointNet++,3,-4.5,5.4,,Stable
+4,ICA-normal,DGCNN,3,-1.5,12.5,,Stable
+4,ICA-normal,PointNet++,3,-1.5,-4.9,,Stable
+4,ICA-stenosis,DGCNN,3,-1.5,23.3,,Degraded
+4,ICA-stenosis,PointNet++,3,-6.4,30.4,,Degraded

@@ -11,12 +11,17 @@
   <a href="#method">Method</a> &nbsp;·&nbsp;
   <a href="#results">Results</a> &nbsp;·&nbsp;
   <a href="docs/experiments.md">Reproduction guide</a> &nbsp;·&nbsp;
-  <a href="CGTC/configs/cgtc.yaml">Controller settings</a>
+  <a href="docs/controlled-pdes.md">Four controlled PDEs</a> &nbsp;·&nbsp;
+  <a href="docs/gallery.md">Supplementary results</a>
 </p>
 
 **How much physics can a supervised model safely absorb?** A flow predictor can make its divergence small by predicting an almost constant velocity field. The residual improves while the model loses the flow pattern it was trained to recover.
 
 CGTC gives supervised prediction priority. It limits the direction and magnitude of the physics gradient at each step, then adjusts its weight using residual and conflict feedback. This lets us measure what a reduction in the physics residual costs in prediction error.
+
+[![The reference field and two predictions evolve at 64 time steps for advection, reaction–diffusion, Burgers and Allen–Cahn](figures/gallery/exports/evolution.gif)](docs/controlled-pdes.md)
+
+**Explore the results** · [Field maps and spatial profiles](docs/controlled-pdes.md#field-maps) · [16 methods](docs/controlled-pdes.md#method-comparison) · [Vascular anatomy](docs/gallery.md#vascular-anatomy) · [Five backbones](docs/gallery.md#additional-backbones) · [Steady flows](docs/gallery.md#steady-flows)
 
 ## Quick start
 
@@ -57,7 +62,9 @@ The budget applies to the gradient before the optimizer step. It does not bound 
 
 ## Results
 
-The tables below report **three-seed means from the paper** under matched DGCNN training budgets. The two tasks use different residuals and units. Compare values within each benchmark.
+The tables below report **three-seed means from the paper** under matched DGCNN training budgets. Each point compares CGTC with supervised continuation from the same checkpoint. The chart shows changes relative to supervision, averaged over seed pairs. Compare residual magnitudes within each benchmark.
+
+[![Paired changes in prediction error and residuals for Aneumo and four controlled PDEs. The residual fell on all five benchmarks.](figures/gallery/exports/paired.png)](figures/gallery/data/matched.csv)
 
 ### Aneumo · vascular flow prediction
 
@@ -105,6 +112,18 @@ Each equation has 400 development cases and 100 held-out cases. DGCNN predicts t
 
 CGTC reduced the residual tail on all four equations. Reaction–diffusion illustrates the trade-off with a small increase in MAE. These are locally generated controlled problems, separate from the official PDEBench datasets.
 
+[![Reference fields, supervised predictions, CGTC predictions and absolute errors on the first held-out trajectory of each equation](figures/gallery/exports/fields.png)](docs/controlled-pdes.md)
+
+The animation and field maps show the first test case of each equation for seed 2025. [Open the PDE gallery](docs/controlled-pdes.md) for spatial profiles, error over time, per-seed results and all 16 methods.
+
+### Supplementary results
+
+Does the trade-off change with anatomy or backbone? The supplement compares three additional vascular settings and five more backbones under its own training protocol. On ICA-stenosis, both models reduced V-MAE and the residual, yet both received a **Degraded** distributional status.
+
+[![Changes in V-MAE, residual reduction and distributional status across eleven settings from the supplement](figures/gallery/exports/transfer.png)](docs/gallery.md)
+
+[View the original flow comparisons](docs/gallery.md) · [Training time](docs/gallery.md#training-time) · [Controller sensitivity](docs/gallery.md#controller-sensitivity) · [Redraw the plots](figures/gallery/README.md)
+
 ## Reproduce a run
 
 ```bash
@@ -113,6 +132,8 @@ python -m CGTC.run --task burgers --seed 2025 --stage anchor
 python -m CGTC.run --task burgers --seed 2025 --stage warm --method sup
 python -m CGTC.run --task burgers --seed 2025 --stage warm --method cgtc
 ```
+
+The released runner caps anchor training at 250 epochs. Four reported anchors required longer training. See [anchor duration](docs/experiments.md#anchor-duration) before trying to reproduce the full matrix.
 
 Full runs use batch size 8 and dynamic neighborhoods over 4,096 points. A CUDA GPU is recommended. For a quick installation check, run `python -m pytest -q`.
 
