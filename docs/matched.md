@@ -1,14 +1,12 @@
 # Matched DGCNN results
 
-[Home](../README.md) · [Aneumo](#aneumo) · [Advection](#advection) · [Reaction–diffusion](#reaction-diffusion) · [Burgers](#burgers) · [Allen–Cahn](#allen-cahn) · [Cold starts](#cold-starts)
+For each task and seed, we selected one supervised checkpoint by validation MAE. All 16 methods started from that checkpoint with fresh optimizer and method states. We evaluated them after 100 more epochs. The tables report the mean ± sample standard deviation over seeds 2025, 2026 and 2027.
 
-Every warm comparison starts from the same validation-selected checkpoint within a task and seed. All methods reset their state and train for 100 additional epochs. Each table reports the mean ± sample standard deviation across seeds 2025, 2026 and 2027. Lower values are better in every metric.
+![Paired changes from supervised continuation](../figures/gallery/exports/overview.png)
 
-[All per-seed results](../figures/gallery/data/matched.csv) · [Budget and anchor selection](experiments.md#matched-comparisons) · [Method definitions](methods.md) · [Compare tolerances](controlled-pdes.md#paired-results)
+Each dot compares CGTC with supervised continuation for one seed. The bars average the three percentage changes. Residual units differ across equations.
 
-[![Paired changes from supervised continuation](../figures/gallery/exports/overview.png)](../figures/gallery/data/matched.csv)
-
-The chart averages ratios computed within each seed. Dividing the rounded means in the tables can give different percentages. The residual units differ across equations.
+The [per-seed scores](../figures/gallery/data/matched.csv) include both warm and cold starts. The [training protocol](experiments.md#matched-comparisons) describes checkpoint selection and the budget for each comparison.
 
 ## Aneumo
 
@@ -35,9 +33,7 @@ V-MAE measures normalized velocity error. Lₚ⁹⁵ measures the tail of absolu
 
 ## Advection
 
-[Field maps for 16 methods](controlled-pdes.md#advection-fields) · [Synchronized playback](../figures/pde/plots/advection.gif) · [Per-case MAE](../figures/pde/data/case-mae.csv)
-
-For all four controlled equations, MAE uses the normalized scalar field and Lₚ⁹⁵ uses the absolute residual on the restored scale. Each seed is evaluated on the same 100 held-out trajectories per equation.
+For all four controlled equations, MAE measures error in the normalized scalar field. We compute the 95th percentile of the absolute equation residual in the original units. The same 100 test cases per equation are held out across all three seeds.
 
 | Method | MAE | Lₚ⁹⁵ |
 |:---|---:|---:|
@@ -60,8 +56,6 @@ For all four controlled equations, MAE uses the normalized scalar field and Lₚ
 
 ## Reaction-diffusion
 
-[Field maps for 16 methods](controlled-pdes.md#reaction-diffusion-fields) · [Synchronized playback](../figures/pde/plots/reaction_diffusion.gif) · [Per-case MAE](../figures/pde/data/case-mae.csv)
-
 | Method | MAE | Lₚ⁹⁵ |
 |:---|---:|---:|
 | Supervised | 0.0265 ± 0.0023 | 1.3013 ± 0.0790 |
@@ -82,8 +76,6 @@ For all four controlled equations, MAE uses the normalized scalar field and Lₚ
 | **CGTC** | 0.0269 ± 0.0025 | 0.9882 ± 0.0336 |
 
 ## Burgers
-
-[Field maps for 16 methods](controlled-pdes.md#burgers-fields) · [Synchronized playback](../figures/pde/plots/burgers.gif) · [Per-case MAE](../figures/pde/data/case-mae.csv)
 
 | Method | MAE | Lₚ⁹⁵ |
 |:---|---:|---:|
@@ -106,8 +98,6 @@ For all four controlled equations, MAE uses the normalized scalar field and Lₚ
 
 ## Allen-Cahn
 
-[Field maps for 16 methods](controlled-pdes.md#allen-cahn-fields) · [Synchronized playback](../figures/pde/plots/allen_cahn.gif) · [Per-case MAE](../figures/pde/data/case-mae.csv)
-
 | Method | MAE | Lₚ⁹⁵ |
 |:---|---:|---:|
 | Supervised | 0.0252 ± 0.0022 | 1.1390 ± 0.0405 |
@@ -129,11 +119,11 @@ For all four controlled equations, MAE uses the normalized scalar field and Lₚ
 
 ## Cold starts
 
-Cold starts load random weights and train for the duration of that seed’s supervised anchor plus 100 epochs. They use the [same total epoch budget](experiments.md#what-the-reported-budget-counts) as the corresponding warm runs, including the supervised stage. Only the four methods below have matched cold runs.
+We also trained four methods from random initialization on Aneumo and Burgers. For each seed, the cold run lasted as long as the supervised stage and the 100 subsequent epochs combined.
 
 ### Aneumo from scratch
 
-Total epochs by seed · 2025 → 522 · 2026 → 486 · 2027 → 427
+Seeds 2025, 2026 and 2027 ran for 522, 486 and 427 epochs, respectively.
 
 | Method | V-MAE | Lₚ⁹⁵ | JSD |
 |:---|---:|---:|---:|
@@ -144,7 +134,7 @@ Total epochs by seed · 2025 → 522 · 2026 → 486 · 2027 → 427
 
 ### Burgers from scratch
 
-Total epochs by seed · 2025 → 150 · 2026 → 272 · 2027 → 362
+Seeds 2025, 2026 and 2027 ran for 150, 272 and 362 epochs, respectively.
 
 | Method | MAE | Lₚ⁹⁵ |
 |:---|---:|---:|
@@ -153,4 +143,4 @@ Total epochs by seed · 2025 → 150 · 2026 → 272 · 2027 → 362
 | PCGrad | 0.0661 ± 0.0153 | 0.6618 ± 0.1491 |
 | **CGTC** | 0.0243 ± 0.0056 | 1.7268 ± 0.0837 |
 
-[Back to the main results](../README.md#results) · [Controlled PDE experiments](controlled-pdes.md) · [Controller diagnostics](controller.md)
+The [PDE supplement](controlled-pdes.md) includes the field maps for all 16 methods and the Burgers sensitivity experiments.

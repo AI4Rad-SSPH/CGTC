@@ -405,15 +405,13 @@ def matched_tables():
     lines = [
         "# Matched DGCNN results",
         "",
-        "[Home](../README.md) · [Aneumo](#aneumo) · [Advection](#advection) · [Reaction–diffusion](#reaction-diffusion) · [Burgers](#burgers) · [Allen–Cahn](#allen-cahn) · [Cold starts](#cold-starts)",
+        "For each task and seed, we selected one supervised checkpoint by validation MAE. All 16 methods started from that checkpoint with fresh optimizer and method states. We evaluated them after 100 more epochs. The tables report the mean ± sample standard deviation over seeds 2025, 2026 and 2027.",
         "",
-        "Every warm comparison starts from the same validation-selected checkpoint within a task and seed. All methods reset their state and train for 100 additional epochs. Each table reports the mean ± sample standard deviation across seeds 2025, 2026 and 2027. Lower values are better in every metric.",
+        "![Paired changes from supervised continuation](../figures/gallery/exports/overview.png)",
         "",
-        "[All per-seed results](../figures/gallery/data/matched.csv) · [Budget and anchor selection](experiments.md#matched-comparisons) · [Method definitions](methods.md) · [Compare tolerances](controlled-pdes.md#paired-results)",
+        "Each dot compares CGTC with supervised continuation for one seed. The bars average the three percentage changes. Residual units differ across equations.",
         "",
-        "[![Paired changes from supervised continuation](../figures/gallery/exports/overview.png)](../figures/gallery/data/matched.csv)",
-        "",
-        "The chart averages ratios computed within each seed. Dividing the rounded means in the tables can give different percentages. The residual units differ across equations.",
+        "The [per-seed scores](../figures/gallery/data/matched.csv) include both warm and cold starts. The [training protocol](experiments.md#matched-comparisons) describes checkpoint selection and the budget for each comparison.",
         "",
     ]
 
@@ -452,26 +450,19 @@ def matched_tables():
                     "",
                 ]
             )
-        else:
+        elif task == "advection":
             lines.extend(
                 [
-                    f"[Field maps for 16 methods](controlled-pdes.md#{task.replace('_', '-')}-fields) · [Synchronized playback](../figures/pde/plots/{task}.gif) · [Per-case MAE](../figures/pde/data/case-mae.csv)",
+                    "For all four controlled equations, MAE measures error in the normalized scalar field. We compute the 95th percentile of the absolute equation residual in the original units. The same 100 test cases per equation are held out across all three seeds.",
                     "",
                 ]
             )
-            if task == "advection":
-                lines.extend(
-                    [
-                        "For all four controlled equations, MAE uses the normalized scalar field and Lₚ⁹⁵ uses the absolute residual on the restored scale. Each seed is evaluated on the same 100 held-out trajectories per equation.",
-                        "",
-                    ]
-                )
         tab("Warm", task, 16)
     lines.extend(
         [
             "## Cold starts",
             "",
-            "Cold starts load random weights and train for the duration of that seed’s supervised anchor plus 100 epochs. They use the [same total epoch budget](experiments.md#what-the-reported-budget-counts) as the corresponding warm runs, including the supervised stage. Only the four methods below have matched cold runs.",
+            "We also trained four methods from random initialization on Aneumo and Burgers. For each seed, the cold run lasted as long as the supervised stage and the 100 subsequent epochs combined.",
             "",
         ]
     )
@@ -486,15 +477,16 @@ def matched_tables():
             [
                 "### " + tasks[task] + " from scratch",
                 "",
-                "Total epochs by seed · "
-                + " · ".join(f"{k} → {v}" for k, v in epochs.first().items()),
+                "Seeds 2025, 2026 and 2027 ran for "
+                + ", ".join(str(v) for v in epochs.first().tolist()[:2])
+                + f" and {epochs.first().iloc[2]} epochs, respectively.",
                 "",
             ]
         )
         tab("Cold", task, 4)
     lines.extend(
         [
-            "[Back to the main results](../README.md#results) · [Controlled PDE experiments](controlled-pdes.md) · [Controller diagnostics](controller.md)",
+            "The [PDE supplement](controlled-pdes.md) includes the field maps for all 16 methods and the Burgers sensitivity experiments.",
             "",
         ]
     )

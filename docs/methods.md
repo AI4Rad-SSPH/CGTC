@@ -1,12 +1,10 @@
 # Training methods
 
-[Home](../README.md) · [Reproduction guide](experiments.md) · [Update rules](../CGTC/optmethod/engine.py) · [Defaults](../CGTC/optmethod/defaults.py)
-
-The two objectives are supervised regression and a physics residual. The same [runner](../CGTC/run.py) passes them to each method on the same training folds. The implementations adapt the cited update rules to this setting. Scores from other datasets and architectures are outside the scope of this comparison.
+The [training script](../CGTC/run.py) uses the same training folds and two objectives for each method. The [optimization engine](../CGTC/optmethod/engine.py) combines supervised regression and a physics residual according to the update rules below.
 
 ## CGTC
 
-[Worked gradient example](controller.md#one-batch) · [Feedback timeline](controller.md#recorded-actions) · [AdamW probes](controller.md#what-adamw-actually-did)
+The [controller notes](controller.md) describe the projection, feedback rules and AdamW diagnostics.
 
 The [configuration](../CGTC/configs/cgtc.yaml) records the controller parameters. The runner sets the residual target to 0.18 for Aneumo and half the anchor residual MSE on controller A for each controlled PDE. Calibration uses the shared anchor even for the matched cold start.
 
@@ -16,7 +14,7 @@ The [configuration](../CGTC/configs/cgtc.yaml) records the controller parameters
 | [Gradient guard](../CGTC/core/guard.py) | Degradation budget 0.10, norm ratio cap 4 | Project the proposed contribution onto the permitted half-space, then cap its norm. |
 | [Log PID](../CGTC/core/pid.py) | Gains 0.06, 0.003, 0.015. EMA factor 0.30. Integral bounds ±5. Maximum log step 0.08. | Filter the log residual-to-target ratio and update the physics weight. |
 | [Conflict feedback](../CGTC/core/control.py) | Cosine thresholds −0.10 and −0.35, ratio threshold 4, descent margin threshold −0.05 | Combine the normalized conflict indicators and take the larger of the current score and its EMA. |
-| Event response | Damping from 0.25, backoff from 0.75 | Moderate conflict attenuates the PID update. Severe conflict multiplies the weight by 0.70 and freezes updates for the next three epochs. |
+| Event response | Damping from 0.25, backoff from 0.75 | Moderate conflict attenuates the PID update. Severe conflict multiplies the weight by 0.70 and pauses PID updates for that epoch and the following three. |
 
 The two exponential moving averages smooth different signals. The PID filters its residual error. The event controller smooths the conflict score while retaining an immediate response to spikes. The gradient budget controls a local first-order quantity and should not be interpreted as a 10% bound on held-out MAE.
 

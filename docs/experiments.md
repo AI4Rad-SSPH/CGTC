@@ -1,8 +1,6 @@
 # Reproducing the DGCNN comparisons
 
-[Home](../README.md) · [Training methods](methods.md) · [Training code](../CGTC/run.py) · [Controller configuration](../CGTC/configs/cgtc.yaml)
-
-Run all commands from the repository root in the environment described in the [quick start](../README.md#quick-start). The default device is CUDA if available, otherwise CPU. Use `--device cpu` for local checks or `--device cuda:0` to select a GPU.
+Run these commands from the repository root after completing the [quick start](../README.md#quick-start). The [training script](../CGTC/run.py) uses CUDA when available and falls back to CPU. Set `--device cpu` or `--device cuda:0` to choose a device.
 
 ## Controlled PDEs
 

@@ -1,8 +1,12 @@
-# How CGTC controls the physics gradient
+# CGTC implementation
 
-[Home](../README.md) · [Training loop](../CGTC/run.py) · [Controller settings](../CGTC/configs/cgtc.yaml) · [Regression tests](../tests/test_cgtc_controller.py) · [Matched PDE comparisons](controlled-pdes.md#paired-results)
+Within a batch, CGTC limits the contribution of the physics gradient. Between epochs, it adjusts the weight of the physics loss using the measured residual and the degree of gradient conflict. We use the [default configuration](../CGTC/configs/cgtc.yaml) throughout the examples below.
 
-CGTC treats supervision as the primary objective. A batch can propose a large physics gradient, but only its admitted contribution reaches the optimizer. At the end of an epoch, feedback determines whether the next proposal should grow, shrink or hold its weight.
+## Motivation
+
+![Gradient conflict and an example of a nearly uniform velocity prediction](../fig/first.png)
+
+A constant velocity field has zero divergence. The supervised loss penalizes its deviation from the reference velocities even when the continuity residual is small.
 
 ## One batch
 
@@ -40,15 +44,21 @@ A new severe event can trigger another backoff and extend recovery. A pass or at
 
 The [PID](../CGTC/core/pid.py) compares the unweighted residual MSE on controller A with a target of 0.18 on Aneumo or half the anchor's controller MSE on each controlled PDE. The code floors the two arguments of the log ratio at $10^{-12}$. The initial base weight is 0.001, bounded between 0.0001 and 0.04. The proportional, integral and derivative gains are 0.06, 0.003 and 0.015. The integral is limited to [−5, 5]. The log increment is clipped to ±0.08 before event scaling. The derivative uses the error at the last eligible PID update.
 
+## Training diagnostics
+
+![Gradient conflict, physics contribution, intervention rates and the V-MAE versus JSD trade-off](../fig/diagnostics.png)
+
+The original DGCNN experiment tracked gradient conflict and the physics contribution over 250 epochs. Panels C and D compare intervention rates and the relation between velocity error and the speed distribution. The shared-initialization experiment below uses a separate training budget.
+
 ## Recorded actions
 
-[![Actions in each of 100 epochs for five tasks and three seeds. Burgers triggers repeated backoff while Allen–Cahn allows frequent PID updates.](../figures/gallery/exports/feedback.png)](../figures/gallery/exports/feedback.svg)
+![Actions in each of 100 epochs for five tasks and three seeds. Burgers triggers repeated backoff while Allen–Cahn allows frequent PID updates.](../figures/gallery/exports/feedback.png)
 
 Each row starts from its supervised anchor. The right column counts epochs in which a PID proposal was applied, including attenuated proposals. The colors identify the selected action. A pass inside a recovery window leaves the PID paused. The stored lambda is the base weight at the end of that epoch. Its effective value for a batch also depends on the ramp and guard.
 
 **Burgers is a limiting case.** Of 300 epoch observations across three seeds, 272 reached the severe threshold on the current score alone. The conflict EMA pushed 16 more over the threshold. Eight epochs remained in recovery, leaving four eligible PID updates. The base weight ended 278 epochs at its lower bound. The PID had little opportunity to raise the base weight on this task. Disabling conflict events gave a lower mean MAE and a lower residual percentile on Burgers at this budget. See the [component comparison](controlled-pdes.md#additional-burgers-experiments).
 
-[1,500 epoch records](../figures/gallery/data/feedback.csv) · [Action timeline as SVG](../figures/gallery/exports/feedback.svg) · [Plotting source](../figures/gallery/source/evidence.py)
+The [epoch records](../figures/gallery/data/feedback.csv) cover the first 100 epochs after initialization for each task and seed.
 
 ## What AdamW actually did
 
@@ -61,4 +71,4 @@ We took checkpoints from epochs 1, 25, 50, 75 and 100, with three batches at eac
 
 The guard check allows $10^{-6}$ for floating-point rounding. The fourth column counts positive inner products between the supervised gradient and the actual parameter displacement. The last column measures the finite change in supervised loss. AdamW uses momentum, adaptive scaling and weight decay. Its displacement can differ from the direction that the guard supplied. These observations explain why we report empirical prediction errors alongside the local gradient constraint.
 
-[90 AdamW probes](../figures/gallery/data/adamw.csv) · [Optimizer definitions](methods.md) · [Reported budgets](experiments.md#what-the-reported-budget-counts)
+The [90 probe records](../figures/gallery/data/adamw.csv) include the supervised loss before and after each update.

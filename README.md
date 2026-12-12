@@ -1,111 +1,62 @@
-<p align="center">
-  <img src="figures/gallery/exports/cover.png" width="100%" alt="CGTC · Constraint-Guided Training Control · AAAI 2027. Eight spatial profiles from one Burgers solution.">
-</p>
+![CGTC · Constraint-Guided Training Control · AAAI 2027](figures/gallery/exports/cover.png)
 
-<p align="center">
-  <strong>Hierarchical Constraints and Feedback Cooling for Stabilizing Multi-Objective Co-Learning</strong>
-</p>
+<p align="center"><strong>Hierarchical Constraints and Feedback Cooling for Stabilizing Multi-Objective Co-Learning</strong></p>
 
-<p align="center">
-  <a href="#quick-start">Quick start</a> &nbsp;·&nbsp;
-  <a href="#results">Results</a> &nbsp;·&nbsp;
-  <a href="figures/pde/README.md">Field atlas</a> &nbsp;·&nbsp;
-  <a href="docs/controller.md">Controller</a> &nbsp;·&nbsp;
-  <a href="docs/gallery.md">Vascular flows</a> &nbsp;·&nbsp;
-  <a href="docs/experiments.md">Reproduce</a>
-</p>
+In vascular flow prediction, a network can reduce divergence simply by predicting nearly uniform velocities. We developed CGTC to introduce a physics loss while preserving the spatial variation learned from labeled data.
 
-**A flat prediction can satisfy the Burgers equation and still miss the wave.** CGTC gives the supervised fit priority. It limits how far each physics gradient can oppose the supervised gradient, then adjusts the physics weight as training proceeds.
+Starting from a supervised checkpoint, CGTC limits how strongly the physics gradient can oppose the supervised gradient. It then caps the norm of the corrected physics gradient. A PID controller adjusts the physics weight between epochs. Strong conflict reduces the weight and pauses PID updates while training continues.
 
-<p align="center">
-<a href="docs/controlled-pdes.md#one-wave-four-settings">
-  <picture>
-    <source media="(prefers-reduced-motion: reduce) and (max-width: 660px)" srcset="figures/gallery/exports/wave_mobile.png">
-    <source media="(prefers-reduced-motion: reduce)" srcset="figures/gallery/exports/wave.png">
-    <source media="(max-width: 660px)" srcset="figures/gallery/exports/wave_mobile.gif">
-    <img src="figures/gallery/exports/wave.gif" width="100%" alt="One Burgers case over physical time. PCGrad at the default scale predicts a nearly flat field. Reducing the scale to 0.001 restores the wave. CGTC also tracks the main peaks and troughs.">
-  </picture>
-</a>
-</p>
+![CGTC training procedure and the geometric effect of the gradient constraint](fig/method.png)
 
-The two PCGrad panels differ only in the physics loss multiplier. At ×0.001, PCGrad recovers the wave and has slightly lower error than CGTC on this case. Across all 100 test cases and three seeds, the mean MAEs are **0.0290** for PCGrad ×0.001 and **0.0273** for CGTC. Shading shows the gap from the reference at time *t*. Each case MAE covers the full trajectory.
-
-[Still frame](figures/gallery/exports/wave.png) · [All 16 methods in motion](figures/pde/plots/burgers.gif) · [Three-seed results](docs/controlled-pdes.md#one-wave-four-settings) · [38-page PDF atlas](figures/pde/plots/atlas.pdf)
+The [controller](docs/controller.md) acts before AdamW applies momentum and adaptive scaling, so the actual update can differ from the constrained gradient.
 
 ## Results
 
-In the warm comparison, all 16 methods share one supervised DGCNN checkpoint per task and seed. We reset the optimizer and method state, then compare predictions after 100 more epochs. Each dot compares CGTC with supervised continuation for one seed. Bars average those three changes.
+We selected one supervised DGCNN checkpoint per task and seed by validation MAE. All 16 methods trained for another 100 epochs from the same weights with fresh optimizer and method states. The supervised baseline continued training on labels alone. Values are test means over three seeds.
 
-<p align="center">
-  <a href="docs/matched.md">
-    <picture>
-      <source media="(max-width: 660px)" srcset="figures/gallery/exports/overview_mobile.png">
-      <img width="100%" src="figures/gallery/exports/overview.png" alt="CGTC lowers the residual percentile on all five tasks. Mean MAE rises for Aneumo and reaction–diffusion and falls for the other three tasks.">
-    </picture>
-  </a>
-</p>
+### Aneumo
 
-[Five full results tables](docs/matched.md) · [Scores by seed](figures/gallery/data/matched.csv) · [Comparison protocol](docs/experiments.md#matched-comparisons)
+| Method | V-MAE | Lₚ⁹⁵ | JSD |
+|:---|---:|---:|---:|
+| Supervised | 0.0676 | 547.34 | 0.0118 |
+| Fixed PINN | 0.0960 | 90.31 | 0.0729 |
+| PCGrad | 0.1282 | 1.82 | 0.1898 |
+| PID Lagrangian | 0.0824 | 178.80 | 0.0355 |
+| **CGTC** | 0.0756 | 254.79 | 0.0234 |
 
-**Vascular flow.** On Aneumo, CGTC reduced the 95th percentile of absolute divergence by **53.4%** while velocity MAE rose **11.9%**. Fixed PINN and PCGrad reduced divergence further at a higher cost in velocity error. Evaluation uses per-case target ranges, including test labels, so these numbers describe labeled reconstruction. [Warm and cold starts](docs/matched.md#cold-starts) · [All 16 methods](docs/matched.md#aneumo) · [Protocol](docs/experiments.md#aneumo)
+Compared with supervised continuation, CGTC reduced the 95th percentile of absolute divergence by 53.4% while velocity MAE rose by 11.9%. We averaged the relative changes across the three seeds. Fixed PINN and PCGrad achieved lower divergence at the cost of higher V-MAE and JSD.
 
-**Controlled PDEs.** Across four equations and three seeds, CGTC lowered the residual percentile in **12 of 12** pairs. MAE fell in eight, with a maximum increase of 2.34%. FAMO improved both metrics in nine pairs. These four generated benchmarks are separate from PDEBench. [Compare error tolerances](docs/controlled-pdes.md#paired-results) · [All paired scores](figures/gallery/data/paired_pde.csv)
+V-MAE measures normalized velocity error. JSD compares the predicted and reference speed distributions. We used the labeled velocity range of each case for normalization, including at test time.
 
-<details>
-<summary><b>Inspect all methods across the four equations</b></summary>
+![Predicted speed and pointwise error on Aneumo for PointNet++ and DGCNN](fig/comparison.png)
 
-[![Per-seed changes in prediction error and residuals across 15 physics methods relative to supervision](figures/gallery/exports/paired_pde.png)](docs/controlled-pdes.md#paired-results)
+*The figure is from the original paper, where methods used different initializations. The table above reports the shared-initialization experiment.*
 
-The 5% tolerance describes the observed MAE changes. The controller's projection budget applies to gradients. [Read the comparison rules](docs/controlled-pdes.md#paired-results).
+### Controlled PDEs
 
-</details>
+We generated 500 trajectories per equation and held out 100 for testing. Each trajectory contains 4,096 labeled points on a 64 × 64 grid. MAE measures error in the normalized field. We compute Lₚ⁹⁵ from the absolute equation residual in the original units. Arrows show the change from supervised continuation to CGTC.
 
-<details>
-<summary><b>See the paper’s flow predictions and original training diagnostics</b></summary>
+| Equation | MAE | Lₚ⁹⁵ |
+|:---|---:|---:|
+| Advection | 0.0474 → 0.0445 | 3.2366 → 2.5301 |
+| Reaction–diffusion | 0.0265 → 0.0269 | 1.3013 → 0.9882 |
+| Burgers | 0.0280 → 0.0273 | 3.0488 → 2.0695 |
+| Allen–Cahn | 0.0252 → 0.0225 | 1.1390 → 0.8443 |
 
-The paper images use the original training protocol with different initializations across methods. The matched results above use shared supervised weights.
+CGTC reduced Lₚ⁹⁵ in all 12 paired runs. MAE fell in eight and rose by at most 2.34% in the other four. On Burgers, the physics weight ended 278 of 300 epochs at its lower bound. Disabling the conflict response improved both MAE and Lₚ⁹⁵ on this equation.
 
-[![Velocity predictions and pointwise errors for PointNet++ and DGCNN](fig/comparison.png)](fig/comparison.png)
+<picture>
+  <source media="(max-width: 660px)" srcset="figures/gallery/exports/wave_mobile.png">
+  <img width="100%" src="figures/gallery/exports/wave.png" alt="Burgers reference and predicted profiles for supervised training, two PCGrad loss scales and CGTC.">
+</picture>
 
-[![Stage 2 gradient cosines, admitted physics scale, PID damping, intervention rates and the V-MAE versus JSD trade-off](fig/diagnostics.png)](fig/diagnostics.png)
+*Burgers, case 400, seed 2025. PCGrad recovered most of the initial wave when we reduced the physics loss multiplier from 1 to 0.001. Each MAE covers the entire trajectory.*
 
-</details>
-
-### Explore the fields
-
-Compare two methods against the same reference, scrub through 64 time slices, or open the prediction and error maps for all methods. To run the [interactive atlas](figures/pde/README.md), download the repository, extract it and open `figures/pde/index.html` locally. The viewer works offline.
-
-| Equation | Field maps | Synchronized playback |
-|:---|:---|:---|
-| Advection | [Predictions and errors](docs/controlled-pdes.md#advection-fields) | [Play 16 methods](figures/pde/plots/advection.gif) |
-| Reaction–diffusion | [Predictions and errors](docs/controlled-pdes.md#reaction-diffusion-fields) | [Play 16 methods](figures/pde/plots/reaction_diffusion.gif) |
-| Burgers | [Predictions and errors](docs/controlled-pdes.md#burgers-fields) | [Play 16 methods](figures/pde/plots/burgers.gif) |
-| Allen–Cahn | [Predictions and errors](docs/controlled-pdes.md#allen-cahn-fields) | [Play 16 methods](figures/pde/plots/allen_cahn.gif) |
-
-The [supplementary gallery](docs/gallery.md) covers [three vascular settings](docs/gallery.md#vascular-anatomy), [five additional backbones](docs/gallery.md#additional-backbones) and [three steady flows](docs/gallery.md#steady-flows). On ICA-stenosis, both models improved V-MAE and residuals but still received a **Degraded** distributional rating.
-
-## Method
-
-1. **Start from supervision.** Select the anchor by validation MAE. All matched methods receive the same weights for a given task and seed.
-2. **Limit the physics gradient.** The [gradient guard](CGTC/core/guard.py) projects the opposing component and caps its norm before the optimizer step.
-3. **Adjust the next weight.** A [PID controller](CGTC/core/pid.py) tracks the residual target. [Conflict feedback](CGTC/core/control.py) can damp the adjustment or reduce the weight and temporarily pause PID updates.
-
-<details>
-<summary><b>View the architecture and motivation figures</b></summary>
-
-![A nearly constant prediction loses the structure of the ground-truth flow](fig/first.png)
-
-![CGTC training loop and projection onto the permitted gradient region](fig/method.png)
-
-</details>
-
-**Where does control become too conservative?** On Burgers, severe conflict triggered backoff in 288 of 300 epochs across three seeds. Training continued, but the PID had only four chances to update. Disabling conflict events improved both mean errors in this experiment. The gradient constraint also leaves AdamW free to change the update direction.
-
-[One update, step by step](docs/controller.md#one-batch) · [Controller timeline](docs/controller.md#recorded-actions) · [90 AdamW probes](docs/controller.md#what-adamw-actually-did) · [Burgers ablations](docs/controlled-pdes.md#when-conflict-persists)
+We report all 16 methods, standard deviations and cold starts in the [full tables](docs/matched.md). Additional experiments cover [PDE ablations and field maps](docs/controlled-pdes.md) and [other vascular segments, backbones and steady flows](docs/gallery.md).
 
 ## Quick start
 
-With Python 3.10 or newer, run the following commands from the repository root.
+Run the PyTorch example from the repository root with Python 3.10 or later. It generates its own advection data and runs on CPU.
 
 ```bash
 python -m venv .venv
@@ -114,10 +65,7 @@ python -m pip install -r requirements.txt
 python -m CGTC.demo
 ```
 
-The CPU demo generates two advection trajectories, uses all 4,096 labels from one and measures feedback on the other. It prints the gradient cosine, physics weight and controller action. Run `python -m pytest -q` to check the implementation.
-
-<details>
-<summary><b>Train a shared anchor and reproduce a Burgers comparison</b></summary>
+To compare CGTC with supervised continuation on Burgers, generate the data once and train a shared anchor. Full runs use batches of eight cases and 4,096 points per case. We recommend a CUDA GPU.
 
 ```bash
 python -m CGTC.pde.build_dataset --output data/pde
@@ -126,12 +74,6 @@ python -m CGTC.run --task burgers --seed 2025 --stage warm --method sup
 python -m CGTC.run --task burgers --seed 2025 --stage warm --method cgtc
 ```
 
-Full runs use batches of eight cases and 4,096 points per case. A CUDA GPU is recommended. The public runner caps anchor training at 250 epochs. Four reported anchors needed more time to reach validation early stopping. See [anchor duration](docs/experiments.md#anchor-duration).
+The public runner stops anchor training at 250 epochs. Four reported anchors needed longer to meet the validation stopping rule. The [reproduction guide](docs/experiments.md) describes those runs, the data splits and the commands for the full comparison.
 
-</details>
-
-[Experiment guide](docs/experiments.md) · [Methods and credits](docs/methods.md) · [Training code](CGTC/run.py) · [Tests](tests) · [Redraw the figures](figures/gallery/README.md)
-
----
-
-**AAAI 2027** · *Constraint-Guided Training Control: Hierarchical Constraints and Feedback Cooling for Stabilizing Multi-Objective Co-Learning*
+To compare individual predictions offline, open `figures/pde/index.html` in a browser.
