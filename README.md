@@ -68,7 +68,7 @@ The tables below report **three-seed means from the paper** under matched DGCNN 
 
 ### Aneumo · vascular flow prediction
 
-All warm starts use the same supervised checkpoint per seed and train for 100 more epochs. V-MAE measures velocity error, Lₚ⁹⁵ is the 95th percentile of absolute physical divergence, and JSD measures the discrepancy between speed distributions. Lower is better for each metric.
+For each seed, all warm-start scores use the checkpoint exactly 100 epochs after the shared supervised anchor. V-MAE measures velocity error, Lₚ⁹⁵ is the 95th percentile of absolute physical divergence, and JSD measures the discrepancy between speed distributions. Lower is better for each metric.
 
 | Method | Warm V-MAE | Warm Lₚ⁹⁵ | Warm JSD | Cold V-MAE | Cold Lₚ⁹⁵ | Cold JSD |
 |:---|---:|---:|---:|---:|---:|---:|

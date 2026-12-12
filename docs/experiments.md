@@ -71,6 +71,10 @@ python -m CGTC.run --task burgers --seed 2025 --stage cold --method cgtc
 
 The [DGCNN](../CGTC/models/dgcnn.py) uses 12 neighbors and EdgeConv widths of 64, 64 and 128. Full runs use float32, batches of eight cases and 4,096 physics queries per case. AdamW uses a learning rate of 0.0001 and weight decay of 0.0001. The cosine schedule has a 250-epoch period parameter and a minimum rate of 0.00001. GradAlign uses its own SOAP preconditioner. Methods share the training budget but differ in compute cost and feedback access.
 
+### What the reported budget counts
+
+The comparison uses the predetermined `common_budget` checkpoint. All 240 warm-start scores come from epoch 100 after loading the anchor. All 24 cold-start scores come from the epoch equal to that seed’s actual anchor training duration plus 100. The archived runs sometimes continued to collect additional checkpoints. This happened in 119 warm and 14 cold runs. No later checkpoint replaces the fixed-budget score in the results gallery. The released runner ends the comparison at the fixed checkpoint.
+
 ### Anchor duration
 
 The 50-epoch minimum applies to the length of training. The best validation checkpoint can come from an earlier epoch. In the recorded experiments, four anchors needed an extension to reach the validation stopping rule.

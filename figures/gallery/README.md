@@ -23,7 +23,7 @@ The script uses Matplotlib with an off-screen backend, NumPy, pandas and Pillow.
 
 ## Conventions
 
-- **Matched scores.** The `mae` column holds normalized velocity MAE on Aneumo and normalized scalar MAE on the controlled PDEs. Each `lp95` is computed on the absolute residual in the equation’s physical scale. Only Aneumo receives a distributional status. The paired chart uses 100 × (CGTC / Supervised − 1) within each task and seed, followed by an arithmetic mean across seeds.
+- **Matched scores.** The `epochs` column records the [comparison checkpoint](../../docs/experiments.md#what-the-reported-budget-counts). The `mae` column holds normalized velocity MAE on Aneumo and normalized scalar MAE on the controlled PDEs. Each `lp95` is computed on the absolute residual in the equation’s physical scale. Only Aneumo receives a distributional status. The paired chart uses 100 × (CGTC / Supervised − 1) within each task and seed, followed by an arithmetic mean across seeds.
 - **Fields.** The case is the first entry in each fixed test order for seed 2025, evaluated after 100 warm-start epochs. Space is `x_index / 32 − 1` and time is `time_index / 63`. The code restores the two-dimensional grid before drawing. The animation uses the 64 stored time steps. Lines connect adjacent spatial samples.
 - **Supplement.** Relative changes are the paper’s reported values. Recomputing ratios from rounded numbers may give different results. In the transfer chart, a positive residual reduction indicates improvement. The separate [original comparison figures](../../fig/supplement) come from supplementary Figures 1–4 and 6. The script redraws the numerical charts and controlled fields only.
 

@@ -12,7 +12,7 @@ The animation follows 64 evaluation times for the first test case of each equati
 
 Each equation has 500 independently generated trajectories. The [split protocol](experiments.md#controlled-pdes) sets aside 100 for testing and uses all 4,096 labels on every training trajectory. The four equations are custom controlled benchmarks, separate from the official PDEBench collection and from the [three steady flows](gallery.md#steady-flows) in the supplement.
 
-For each equation and seed, the supervised continuation and CGTC start from the same validation-selected anchor. Both train for another 100 epochs with fresh optimizer state. Entries are test means ± sample standard deviations over seeds 2025, 2026 and 2027.
+For each equation and seed, the supervised continuation and CGTC start from the same validation-selected anchor. Both reset the optimizer. We compare the checkpoints saved after 100 additional epochs, even when training continued beyond this point. Entries are test means ± sample standard deviations over seeds 2025, 2026 and 2027.
 
 | Equation | Supervised MAE | CGTC MAE | Supervised Lₚ⁹⁵ | CGTC Lₚ⁹⁵ |
 |:---|---:|---:|---:|---:|
